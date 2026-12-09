@@ -14,6 +14,7 @@ import (
 	"github.com/labibkamran/Rescue-Grid/internal/flood"
 	"github.com/labibkamran/Rescue-Grid/internal/geo"
 	"github.com/labibkamran/Rescue-Grid/internal/graph"
+	"github.com/labibkamran/Rescue-Grid/internal/reroute"
 	"github.com/labibkamran/Rescue-Grid/internal/sim"
 )
 
@@ -36,7 +37,12 @@ func testDeps(t *testing.T) api.Deps {
 		Model: flood.NewModel(g, grid, nil), Store: store, Grid: grid,
 		Replays: map[string]*flood.RainSeries{"2022": {Points: grid, Times: []time.Time{{}}, MM: [][]float64{{40}}}},
 	})
-	return api.Deps{Graph: g, Facilities: fs, LoadTime: 1500 * time.Microsecond, Flood: store, Driver: driver}
+	engine := sim.NewEngine(sim.EngineConfig{
+		Driver: driver, Store: store, Planner: reroute.NewPlanner(g, reroute.Options{Workers: 1, Refresh: time.Hour}),
+	})
+	return api.Deps{
+		Graph: g, Facilities: fs, LoadTime: 1500 * time.Microsecond, Flood: store, Driver: driver, Engine: engine,
+	}
 }
 
 func get(t *testing.T, s http.Handler, url string, into any) int {

@@ -17,6 +17,7 @@ import (
 
 	"github.com/labibkamran/Rescue-Grid/internal/flood"
 	"github.com/labibkamran/Rescue-Grid/internal/geo"
+	"github.com/labibkamran/Rescue-Grid/internal/graph"
 	"github.com/labibkamran/Rescue-Grid/internal/route"
 )
 
@@ -89,25 +90,32 @@ func (s *Server) writeRoute(w http.ResponseWriter, q search, to int32) {
 
 func (s *Server) routeResponse(q search, vertices, edges []int32) RouteResponse {
 	runtime := time.Since(q.start)
-	g := s.deps.Graph
-	lengthM := 0.0
-	for _, e := range edges {
-		lengthM += float64(g.LengthM[e])
-	}
-	line := make([][2]float64, len(vertices))
-	for i, v := range vertices {
-		line[i] = [2]float64{g.Lon[v], g.Lat[v]}
-	}
 	return RouteResponse{
 		Algo:             q.algo,
 		Vehicle:          q.vehicle,
 		FloodVersion:     q.flood.Version,
 		TravelTimeSec:    q.tree.Dist[vertices[len(vertices)-1]],
-		LengthM:          lengthM,
+		LengthM:          pathLengthM(s.deps.Graph, edges),
 		VerticesExpanded: q.tree.Settled,
 		RuntimeMs:        float64(runtime.Microseconds()) / 1000,
-		Path:             Geometry{Type: "LineString", Coordinates: line},
+		Path:             pathLine(s.deps.Graph, vertices),
 	}
+}
+
+func pathLengthM(g *graph.Graph, edges []int32) float64 {
+	lengthM := 0.0
+	for _, e := range edges {
+		lengthM += float64(g.LengthM[e])
+	}
+	return lengthM
+}
+
+func pathLine(g *graph.Graph, vertices []int32) Geometry {
+	line := make([][2]float64, len(vertices))
+	for i, v := range vertices {
+		line[i] = [2]float64{g.Lon[v], g.Lat[v]}
+	}
+	return Geometry{Type: "LineString", Coordinates: line}
 }
 
 func (s *Server) snapPair(r *http.Request) (from, to int32, err error) {

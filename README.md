@@ -35,7 +35,7 @@ This writes `data/graph.bin` (largest connected component: 204,570 vertices, 562
 Then start the server and open http://127.0.0.1:8080:
 
 ```sh
-go run ./cmd/server
+go run ./cmd/server            # -tick 2s: wall time per simulated hour of rain
 ```
 
 ## API
@@ -50,7 +50,10 @@ go run ./cmd/server
 | `GET /api/flood` | Flooded roads (slow and closed) as GeoJSON, with the flood version |
 | `GET /api/flood/mode` | Rain source (dry, storm, replay, live), current hour and available replays |
 | `POST /api/flood/mode` | Switch rain source: `{"mode":"storm","peakMMPerHour":40}`, `{"mode":"replay","replay":"2022"}` |
-| `GET /api/events` | Server-Sent Events stream of live updates |
+| `POST /api/routes?from=lat,lon&to=lat,lon&vehicle=...` | Track a route; the scenario loop keeps it valid as the flood changes |
+| `GET /api/routes` | Tracked routes |
+| `DELETE /api/routes/{id}` | Stop tracking a route |
+| `GET /api/events` | Server-Sent Events: `flood` after every simulated hour, `route` for each recomputed tracked route |
 
 Routes report the flood version they were computed on. Ambulances avoid water from about 20 cm deep; boats cross
 closed roads at 3 m/s and are towed on the rest.

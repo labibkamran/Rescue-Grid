@@ -24,6 +24,7 @@ type Deps struct {
 	LoadTime   time.Duration
 	Flood      *flood.Store
 	Driver     *sim.FloodDriver
+	Engine     *sim.Engine
 }
 
 type Server struct {
@@ -67,6 +68,9 @@ func New(deps Deps) *Server {
 	s.mux.HandleFunc("GET /api/flood", s.handleFlood)
 	s.mux.HandleFunc("GET /api/flood/mode", s.handleFloodMode)
 	s.mux.HandleFunc("POST /api/flood/mode", s.handleSetFloodMode)
+	s.mux.HandleFunc("GET /api/routes", s.handleTrackedRoutes)
+	s.mux.HandleFunc("POST /api/routes", s.handleTrack)
+	s.mux.HandleFunc("DELETE /api/routes/{id}", s.handleUntrack)
 	s.mux.HandleFunc("GET /api/events", s.handleEvents)
 	return s
 }

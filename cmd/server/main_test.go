@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/labibkamran/Rescue-Grid/internal/facility"
 	"github.com/labibkamran/Rescue-Grid/internal/graph"
@@ -80,7 +81,7 @@ func TestRunFailsWhenPortIsTaken(t *testing.T) {
 	}
 	defer taken.Close()
 
-	err = run(context.Background(), taken.Addr().String(), dir, t.TempDir())
+	err = run(context.Background(), config{addr: taken.Addr().String(), dataDir: dir, webDir: t.TempDir(), tick: time.Second})
 
 	if err == nil || !strings.Contains(err.Error(), "address already in use") {
 		t.Errorf("run on a taken port = %v, want an address-in-use error", err)
@@ -92,7 +93,7 @@ func TestRunShutsDownWhenContextIsCancelled(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	if err := run(ctx, "127.0.0.1:0", dir, t.TempDir()); err != nil {
+	if err := run(ctx, config{addr: "127.0.0.1:0", dataDir: dir, webDir: t.TempDir(), tick: time.Millisecond}); err != nil {
 		t.Errorf("run after cancel = %v, want clean shutdown", err)
 	}
 }
