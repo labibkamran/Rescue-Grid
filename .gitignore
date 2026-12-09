@@ -1,0 +1,11 @@
+# Build output, test artifacts and generated graph caches; the OSM extract itself is committed.
+
+/bin/
+*.test
+*.out
+coverage.html
+/data/graph.bin
+go.work
+go.work.sum
+.env
+.idea/
