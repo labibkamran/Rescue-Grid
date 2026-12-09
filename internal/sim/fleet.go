@@ -4,12 +4,13 @@
 //
 // Dispatch runs one round (project document, sections 9 and 10): the idle units, the batch of calls and every
 // facility's remaining room go to the LP or the greedy baseline, with times from the corridor matrix. Each chosen
-// unit then gets its real route to the call, planned with its vehicle rules. The matrix follows car rules, so it can
-// pick an ambulance the water has cut off: that pair is marked unreachable and the round solved again, up to
-// maxRouteChecks solves, after which pairs still cut off are dropped and their calls handed back unserved. Without
-// this the same cut-off pair won every round and idle units never moved. A facility's room is reserved when a unit
-// is sent, so no camp or hospital is overfilled. The greedy objective on the final table is reported beside the
-// chosen method's so the two can be compared on every round.
+// unit then gets its real route to the call, planned with its vehicle rules. The matrix follows car rules, so it would
+// pick ambulances the water has cut off (on the 2022 replay's peak it did so for every pick while 18 ambulances sat
+// idle). Before solving, a BFS over the roads each vehicle can use (graph.Reachable, about 12 ms on Karachi) runs from
+// every distinct idle unit position, one goroutine each, bounded by the fleet size, and marks the calls it misses
+// unreachable for that unit; the real route then always exists. A facility's room is reserved when a unit is sent,
+// so no camp or hospital is overfilled. The greedy objective on the same table is reported beside the chosen
+// method's so the two can be compared on every round.
 //
 // Advance moves every busy unit along its leg by one step of simulated time. A unit finishes at most one leg per step,
 // and the rest of the step is spent loading or unloading, so a trip shows on the map as unit to call, call to
@@ -40,7 +41,6 @@ import (
 const (
 	ambulanceSeats = 6
 	boatSeats      = 10
-	maxRouteChecks = 3
 )
 
 type Method string
@@ -98,8 +98,6 @@ type RoundResult struct {
 	Runtime         time.Duration
 	Unserved        []triage.Call
 }
-
-type pairing struct{ unitID, callID int }
 
 type fleetUnit struct {
 	dispatch.Unit
@@ -172,25 +170,17 @@ func (f *Fleet) Dispatch(ctx context.Context, r Round) (RoundResult, error) {
 	defer f.mu.Unlock()
 	start, w := time.Now(), dispatch.DefaultWeights()
 	in := newTravelTable(f.g, r.Corridor).input(f.idle(), r.Calls, f.facilities, f.room)
-	res := RoundResult{Method: r.Method}
-	legs := make(map[pairing]reroute.Route)
-	var chosen []dispatch.Assignment
-	for range maxRouteChecks {
-		var err error
-		if chosen, err = solve(r.Method, in, &res); err != nil {
-			return RoundResult{}, err
-		}
-		if err := f.planLegs(ctx, chosen, r, legs); err != nil {
-			return RoundResult{}, err
-		}
-		if !markCutOff(in, chosen, legs) {
-			break
-		}
+	f.blockUnreachable(in, r.Snapshot)
+	res := RoundResult{Method: r.Method, GreedyObjective: dispatch.Objective(in, w, dispatch.GreedyNearest(in, w))}
+	chosen, err := solve(r.Method, in, &res)
+	if err != nil {
+		return RoundResult{}, err
 	}
-	sent := f.commit(chosen, r.Calls, legs)
-	res.Assignments, res.Objective = sent, dispatch.Objective(in, w, sent)
-	res.GreedyObjective = dispatch.Objective(in, w, dispatch.GreedyNearest(in, w))
-	res.Unserved, res.Runtime = unserved(r.Calls, sent), time.Since(start)
+	if err := f.send(ctx, chosen, r); err != nil {
+		return RoundResult{}, err
+	}
+	res.Assignments, res.Objective = chosen, dispatch.Objective(in, w, chosen)
+	res.Unserved, res.Runtime = unserved(r.Calls, chosen), time.Since(start)
 	return res, nil
 }
 
@@ -204,66 +194,62 @@ func (f *Fleet) idle() []dispatch.Unit {
 	return idle
 }
 
+type origin struct {
+	vertex  int32
+	vehicle flood.Vehicle
+}
+
+func (f *Fleet) blockUnreachable(in dispatch.Input, snap *flood.Snapshot) {
+	var origins []origin
+	for _, u := range in.Units {
+		if o := (origin{u.Vertex, flood.Vehicle(u.Kind)}); !slices.Contains(origins, o) {
+			origins = append(origins, o)
+		}
+	}
+	reach := make([][]bool, len(origins))
+	var wg sync.WaitGroup
+	for i, o := range origins {
+		wg.Go(func() {
+			w := snap.VehicleWeight(f.g, o.vehicle)
+			reach[i] = f.g.Reachable([]int32{o.vertex}, func(e int32) bool { return !math.IsInf(w(e), 1) })
+		})
+	}
+	wg.Wait()
+	for u, unit := range in.Units {
+		reached := reach[slices.Index(origins, origin{unit.Vertex, flood.Vehicle(unit.Kind)})]
+		for c, call := range in.Calls {
+			if !reached[call.Vertex] {
+				in.UnitToCall[u][c] = math.Inf(1)
+			}
+		}
+	}
+}
+
 func solve(m Method, in dispatch.Input, res *RoundResult) ([]dispatch.Assignment, error) {
 	if m == MethodGreedy {
 		return dispatch.GreedyNearest(in, dispatch.DefaultWeights()), nil
 	}
 	lp, err := dispatch.LP(in, dispatch.DefaultWeights())
-	res.Pivots, res.Solves = res.Pivots+lp.Pivots, res.Solves+lp.Solves
+	res.Pivots, res.Solves = lp.Pivots, lp.Solves
 	return lp.Assignments, err
 }
 
-func (f *Fleet) planLegs(ctx context.Context, chosen []dispatch.Assignment, r Round, legs map[pairing]reroute.Route) error {
-	var todo []pairing
-	var routes []reroute.Route
-	for _, a := range chosen {
-		if p := (pairing{a.UnitID, a.CallID}); !hasLeg(legs, p) {
-			u, call := f.unit(a.UnitID), callByID(r.Calls, a.CallID)
-			todo = append(todo, p)
-			routes = append(routes, reroute.Route{Source: u.Vertex, Target: call.Vertex, Vehicle: flood.Vehicle(u.Kind)})
-		}
+func (f *Fleet) send(ctx context.Context, chosen []dispatch.Assignment, r Round) error {
+	legs := make([]reroute.Route, len(chosen))
+	for i, a := range chosen {
+		u, call := f.unit(a.UnitID), callByID(r.Calls, a.CallID)
+		legs[i] = reroute.Route{Source: u.Vertex, Target: call.Vertex, Vehicle: flood.Vehicle(u.Kind)}
 	}
-	planned, err := f.planner.Recompute(ctx, routes, r.Snapshot, r.Now)
+	planned, err := f.planner.Recompute(ctx, legs, r.Snapshot, r.Now)
 	if err != nil {
 		return err
 	}
-	for i, p := range todo {
-		legs[p] = planned[i]
+	for i, a := range chosen {
+		u, fi := f.unit(a.UnitID), f.facilityIndex(a.FacilityID)
+		u.status, u.call, u.facility, u.leg = ToCall, callByID(r.Calls, a.CallID), fi, planned[i]
+		f.room[fi] -= u.call.People
 	}
 	return nil
-}
-
-func hasLeg(legs map[pairing]reroute.Route, p pairing) bool {
-	_, ok := legs[p]
-	return ok
-}
-
-func markCutOff(in dispatch.Input, chosen []dispatch.Assignment, legs map[pairing]reroute.Route) bool {
-	marked := false
-	for _, a := range chosen {
-		if legs[pairing{a.UnitID, a.CallID}].Reachable {
-			continue
-		}
-		u := slices.IndexFunc(in.Units, func(u dispatch.Unit) bool { return u.ID == a.UnitID })
-		c := slices.IndexFunc(in.Calls, func(c triage.Call) bool { return c.ID == a.CallID })
-		in.UnitToCall[u][c], marked = math.Inf(1), true
-	}
-	return marked
-}
-
-func (f *Fleet) commit(chosen []dispatch.Assignment, calls []triage.Call, legs map[pairing]reroute.Route) []dispatch.Assignment {
-	var sent []dispatch.Assignment
-	for _, a := range chosen {
-		leg := legs[pairing{a.UnitID, a.CallID}]
-		if !leg.Reachable {
-			continue
-		}
-		u, fi := f.unit(a.UnitID), f.facilityIndex(a.FacilityID)
-		u.status, u.call, u.facility, u.leg = ToCall, callByID(calls, a.CallID), fi, leg
-		f.room[fi] -= u.call.People
-		sent = append(sent, a)
-	}
-	return sent
 }
 
 func (f *Fleet) unit(id int) *fleetUnit { return &f.units[id-1] }

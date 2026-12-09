@@ -169,7 +169,7 @@ func TestDispatchHandsBackACallItsUnitCannotReachInTheWater(t *testing.T) {
 	}
 }
 
-func TestDispatchSolvesAgainWithoutAUnitTheWaterCutsOff(t *testing.T) {
+func TestDispatchPassesOverAUnitTheWaterCutsOff(t *testing.T) {
 	f := newFleet(t, 50, sim.FleetConfig{Seed: 1, Ambulances: 1, Boats: 1})
 	cut := flood.DrySnapshot(f.g.NumEdges(), t0)
 	cut.Multiplier[0] = flood.Closed()
@@ -177,9 +177,9 @@ func TestDispatchSolvesAgainWithoutAUnitTheWaterCutsOff(t *testing.T) {
 
 	res := f.dispatch(t, sim.MethodLP, []triage.Call{medicalAt1}, cut)
 
-	if len(res.Assignments) != 1 || res.Assignments[0].UnitID != 2 || res.Solves != 2 {
-		t.Errorf("sent %v in %d solves; want the boat after a second solve: the corridor estimate prefers the "+
-			"ambulance, but road 0 -> 1 is closed to it", sentOf(res.Assignments), res.Solves)
+	if len(res.Assignments) != 1 || res.Assignments[0].UnitID != 2 {
+		t.Errorf("sent %v; want the boat: the corridor estimate prefers the ambulance, but road 0 -> 1 is closed to it",
+			sentOf(res.Assignments))
 	}
 }
 
