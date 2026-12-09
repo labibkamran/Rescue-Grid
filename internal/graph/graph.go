@@ -57,6 +57,14 @@ func Build(vertices []Vertex, edges []Edge) (*Graph, error) {
 	if err := validateEdges(len(vertices), edges); err != nil {
 		return nil, err
 	}
+	return assemble(vertices, edges), nil
+}
+
+func (g *Graph) NumVertices() int { return len(g.Lat) }
+
+func (g *Graph) NumEdges() int { return len(g.Target) }
+
+func assemble(vertices []Vertex, edges []Edge) *Graph {
 	g := newGraph(vertices, len(edges))
 	g.Offset = countingOffsets(len(vertices), edges)
 	next := append([]int32(nil), g.Offset[:len(vertices)]...)
@@ -68,12 +76,8 @@ func Build(vertices []Vertex, edges []Edge) (*Graph, error) {
 		g.BaseTime[slot] = e.BaseTimeS
 		g.RoadClass[slot] = e.Class
 	}
-	return g, nil
+	return g
 }
-
-func (g *Graph) NumVertices() int { return len(g.Lat) }
-
-func (g *Graph) NumEdges() int { return len(g.Target) }
 
 func validateEdges(numVertices int, edges []Edge) error {
 	n := int32(numVertices)
