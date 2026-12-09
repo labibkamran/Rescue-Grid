@@ -1,0 +1,66 @@
+// Tests for loading the server's data files. Internal test (package main) because a command exposes no importable
+// API; the fixtures are written with the same public encoders cmd/ingest uses.
+
+package main
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/labibkamran/Rescue-Grid/internal/facility"
+	"github.com/labibkamran/Rescue-Grid/internal/graph"
+)
+
+func writeFixtures(t *testing.T, fs []facility.Facility) string {
+	t.Helper()
+	dir := t.TempDir()
+	g, err := graph.Build([]graph.Vertex{{Lat: 24.86, Lon: 67.01}, {Lat: 24.90, Lon: 67.05}},
+		[]graph.Edge{{From: 0, To: 1, LengthM: 6000, BaseTimeS: 400}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	gf, err := os.Create(filepath.Join(dir, "graph.bin"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer gf.Close()
+	if err := g.Encode(gf); err != nil {
+		t.Fatal(err)
+	}
+	ff, err := os.Create(filepath.Join(dir, "facilities.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ff.Close()
+	if err := facility.Write(ff, fs); err != nil {
+		t.Fatal(err)
+	}
+	return dir
+}
+
+func TestLoadSnapsFacilitiesAndDropsOffGraphOnes(t *testing.T) {
+	dir := writeFixtures(t, []facility.Facility{
+		{ID: 0, Kind: facility.Hospital, Name: "on graph", Lat: 24.9001, Lon: 67.0501, Capacity: 50},
+		{ID: 1, Kind: facility.Camp, Name: "20 km away", Lat: 25.08, Lon: 67.05, Capacity: 300},
+	})
+
+	deps, err := load(dir)
+
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	if deps.Graph.NumVertices() != 2 || len(deps.Facilities) != 1 || deps.Facilities[0].Vertex != 1 {
+		t.Errorf("deps = V=%d facilities %+v, want V=2 and facility 0 at vertex 1",
+			deps.Graph.NumVertices(), deps.Facilities)
+	}
+}
+
+func TestLoadExplainsMissingDataFiles(t *testing.T) {
+	_, err := load(t.TempDir())
+
+	if err == nil || !strings.Contains(err.Error(), "go run ./cmd/ingest") {
+		t.Errorf("err = %v, want a hint to run cmd/ingest", err)
+	}
+}
