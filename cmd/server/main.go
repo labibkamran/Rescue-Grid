@@ -10,7 +10,10 @@
 // step the corridor matrix (facilities plus one arterial junction per corridorCellDeg cell, each linked to its
 // corridorNeighbours nearest; see package apsp for the measurements behind both values) is rebuilt in the background.
 //
-//	go run ./cmd/server [-addr 127.0.0.1:8080] [-data data] [-web web] [-tick 2s]
+// Each step also admits synthetic calls (dryCallsPerHour in a dry city, up to dryCallsPerHour + floodCallsPerHour
+// at a 2022-sized flood; assumptions, see sim.CallGenerator) drawn from -seed.
+//
+//	go run ./cmd/server [-addr 127.0.0.1:8080] [-data data] [-web web] [-tick 2s] [-seed 1]
 package main
 
 import (
@@ -37,6 +40,7 @@ import (
 	"github.com/labibkamran/Rescue-Grid/internal/graph"
 	"github.com/labibkamran/Rescue-Grid/internal/reroute"
 	"github.com/labibkamran/Rescue-Grid/internal/sim"
+	"github.com/labibkamran/Rescue-Grid/internal/triage"
 )
 
 const (
@@ -45,12 +49,16 @@ const (
 
 	corridorCellDeg    = 0.01
 	corridorNeighbours = 16
-	shutdownTimeout    = 10 * time.Second
+
+	dryCallsPerHour   = 1
+	floodCallsPerHour = 30
+	shutdownTimeout   = 10 * time.Second
 )
 
 type config struct {
 	addr, dataDir, webDir string
 	tick                  time.Duration
+	seed                  uint64
 }
 
 func main() {
@@ -59,6 +67,7 @@ func main() {
 	flag.StringVar(&cfg.dataDir, "data", "data", "directory holding graph.bin, facilities.json and flood data")
 	flag.StringVar(&cfg.webDir, "web", "web", "directory holding the frontend")
 	flag.DurationVar(&cfg.tick, "tick", 2*time.Second, "wall time per simulated hour of rain")
+	flag.Uint64Var(&cfg.seed, "seed", 1, "seed for synthetic calls, so runs are reproducible")
 	flag.Parse()
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -69,7 +78,7 @@ func main() {
 }
 
 func run(ctx context.Context, cfg config) error {
-	deps, err := load(cfg.dataDir)
+	deps, err := load(cfg.dataDir, cfg.seed)
 	if err != nil {
 		return err
 	}
@@ -122,7 +131,7 @@ func run(ctx context.Context, cfg config) error {
 	return nil
 }
 
-func load(dataDir string) (api.Deps, error) {
+func load(dataDir string, seed uint64) (api.Deps, error) {
 	start := time.Now()
 	g, err := decodeGraph(filepath.Join(dataDir, "graph.bin"))
 	if err != nil {
@@ -138,9 +147,13 @@ func load(dataDir string) (api.Deps, error) {
 	if err != nil {
 		return api.Deps{}, err
 	}
+	queue := triage.NewQueue(triage.DefaultWeights())
+	calls := sim.CallConfig{Seed: seed, DryPerHour: dryCallsPerHour, FloodPerHour: floodCallsPerHour}
 	engine := sim.NewEngine(sim.EngineConfig{
 		Driver: driver, Store: store,
 		Planner: reroute.NewPlanner(g, reroute.Options{Workers: runtime.NumCPU(), Refresh: routeRefresh}),
+		Calls:   sim.NewCallGenerator(g, calls),
+		Triage:  queue,
 	})
 	corridor := apsp.CorridorVertices(g, facilityVertices(snapped), corridorCellDeg)
 	loadTime := time.Since(start)
@@ -149,7 +162,7 @@ func load(dataDir string) (api.Deps, error) {
 		"corridorVertices", len(corridor), "ms", loadTime.Milliseconds())
 	return api.Deps{
 		Graph: g, Facilities: snapped, LoadTime: loadTime, Flood: store, Driver: driver, Engine: engine,
-		Corridor: sim.NewCorridorKeeper(g, corridor, corridorNeighbours),
+		Corridor: sim.NewCorridorKeeper(g, corridor, corridorNeighbours), Triage: queue,
 	}, nil
 }
 

@@ -16,6 +16,7 @@ import (
 	"github.com/labibkamran/Rescue-Grid/internal/graph"
 	"github.com/labibkamran/Rescue-Grid/internal/reroute"
 	"github.com/labibkamran/Rescue-Grid/internal/sim"
+	"github.com/labibkamran/Rescue-Grid/internal/triage"
 )
 
 func testDeps(t *testing.T) api.Deps {
@@ -37,8 +38,10 @@ func testDeps(t *testing.T) api.Deps {
 		Model: flood.NewModel(g, grid, nil), Store: store, Grid: grid,
 		Replays: map[string]*flood.RainSeries{"2022": {Points: grid, Times: []time.Time{{}}, MM: [][]float64{{40}}}},
 	})
+	queue := triage.NewQueue(triage.DefaultWeights())
 	engine := sim.NewEngine(sim.EngineConfig{
 		Driver: driver, Store: store, Planner: reroute.NewPlanner(g, reroute.Options{Workers: 1, Refresh: time.Hour}),
+		Calls: sim.NewCallGenerator(g, sim.CallConfig{Seed: 1}), Triage: queue,
 	})
 	corridor := sim.NewCorridorKeeper(g, []int32{0, 2}, 4)
 	if _, err := corridor.Refresh(store.Load()); err != nil {
@@ -46,7 +49,7 @@ func testDeps(t *testing.T) api.Deps {
 	}
 	return api.Deps{
 		Graph: g, Facilities: fs, LoadTime: 1500 * time.Microsecond, Flood: store, Driver: driver, Engine: engine,
-		Corridor: corridor,
+		Corridor: corridor, Triage: queue,
 	}
 }
 

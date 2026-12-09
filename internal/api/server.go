@@ -16,6 +16,7 @@ import (
 	"github.com/labibkamran/Rescue-Grid/internal/graph"
 	"github.com/labibkamran/Rescue-Grid/internal/route"
 	"github.com/labibkamran/Rescue-Grid/internal/sim"
+	"github.com/labibkamran/Rescue-Grid/internal/triage"
 )
 
 type Deps struct {
@@ -26,6 +27,7 @@ type Deps struct {
 	Driver     *sim.FloodDriver
 	Engine     *sim.Engine
 	Corridor   *sim.CorridorKeeper
+	Triage     *triage.Queue
 }
 
 type Server struct {

@@ -54,7 +54,7 @@ func TestLoadSnapsFacilitiesAndDropsOffGraphOnes(t *testing.T) {
 		{ID: 1, Kind: facility.Camp, Name: "20 km away", Lat: 25.08, Lon: 67.05, Capacity: 300},
 	})
 
-	deps, err := load(dir)
+	deps, err := load(dir, 1)
 
 	if err != nil {
 		t.Fatalf("load: %v", err)
@@ -66,7 +66,7 @@ func TestLoadSnapsFacilitiesAndDropsOffGraphOnes(t *testing.T) {
 }
 
 func TestLoadExplainsMissingDataFiles(t *testing.T) {
-	_, err := load(t.TempDir())
+	_, err := load(t.TempDir(), 1)
 
 	if err == nil || !strings.Contains(err.Error(), "go run ./cmd/ingest") {
 		t.Errorf("err = %v, want a hint to run cmd/ingest", err)
@@ -111,7 +111,7 @@ func TestLoadNamesReplaysByFile(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	deps, err := load(dir)
+	deps, err := load(dir, 1)
 
 	if err != nil || !slices.Equal(deps.Driver.ReplayNames(), []string{"2020"}) {
 		t.Errorf("load = %v, replays %v; want replay 2020", err, deps.Driver.ReplayNames())
@@ -124,7 +124,7 @@ func TestLoadRejectsBrokenHotspots(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, err := load(dir)
+	_, err := load(dir, 1)
 
 	if err == nil || !strings.Contains(err.Error(), "hotspots.geojson") {
 		t.Errorf("err = %v, want an error naming hotspots.geojson", err)

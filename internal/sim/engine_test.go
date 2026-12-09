@@ -14,9 +14,16 @@ import (
 	"github.com/labibkamran/Rescue-Grid/internal/graph"
 	"github.com/labibkamran/Rescue-Grid/internal/reroute"
 	"github.com/labibkamran/Rescue-Grid/internal/sim"
+	"github.com/labibkamran/Rescue-Grid/internal/triage"
 )
 
 func newEngine(t *testing.T) (*sim.Engine, *flood.Store) {
+	t.Helper()
+	e, store, _ := newEngineWithTriage(t, 0)
+	return e, store
+}
+
+func newEngineWithTriage(t *testing.T, callsPerHour float64) (*sim.Engine, *flood.Store, *triage.Queue) {
 	t.Helper()
 	g, err := graph.Build(
 		[]graph.Vertex{{Lat: 24.90, Lon: 67.00}, {Lat: 24.90, Lon: 67.01}, {Lat: 24.90, Lon: 67.02}, {Lat: 24.91, Lon: 67.01}},
@@ -36,10 +43,12 @@ func newEngine(t *testing.T) (*sim.Engine, *flood.Store) {
 	if err := driver.SetReplay("monsoon"); err != nil {
 		t.Fatal(err)
 	}
+	queue := triage.NewQueue(triage.DefaultWeights())
 	return sim.NewEngine(sim.EngineConfig{
 		Driver: driver, Store: store, Planner: reroute.NewPlanner(g, reroute.Options{Workers: 2, Refresh: time.Hour}),
+		Calls: sim.NewCallGenerator(g, sim.CallConfig{Seed: 3, DryPerHour: callsPerHour}), Triage: queue,
 		Clock: func() time.Time { return t0 },
-	}), store
+	}), store, queue
 }
 
 func step(t *testing.T, e *sim.Engine) sim.StepResult {
@@ -75,6 +84,32 @@ func TestStepLeavesRoutesOnUnchangedRoadsAlone(t *testing.T) {
 	if len(result.Rerouted) != 0 || result.Flood.Version != 1 || result.Flood.Mode != sim.Replay {
 		t.Errorf("first dry step = %+v, want flood version 1 in replay mode and nothing rerouted", result)
 	}
+}
+
+func TestStepAdmitsCallsOnTheSimulatedClock(t *testing.T) {
+	e, _, queue := newEngineWithTriage(t, 5)
+	first := step(t, e)
+
+	second := step(t, e)
+
+	if len(first.NewCalls) == 0 || !second.SimTime.Equal(t0.Add(2*time.Hour)) || !e.SimTime().Equal(second.SimTime) {
+		t.Fatalf("first step %d calls, second at %v; want calls and the clock two hours on", len(first.NewCalls), second.SimTime)
+	}
+	if got := queue.Len(); got != len(first.NewCalls)+len(second.NewCalls) {
+		t.Errorf("queue holds %d calls, want all %d admitted", got, len(first.NewCalls)+len(second.NewCalls))
+	}
+	if aged := oldestCallScore(queue, first.NewCalls[0].ID); aged-first.NewCalls[0].Score < 5.99 {
+		t.Errorf("call %d scored %v then %v, want +6 after an hour of waiting", first.NewCalls[0].ID, first.NewCalls[0].Score, aged)
+	}
+}
+
+func oldestCallScore(q *triage.Queue, id int) float64 {
+	for _, c := range q.Waiting() {
+		if c.ID == id {
+			return c.Score
+		}
+	}
+	return -1
 }
 
 func TestTrackAndUntrack(t *testing.T) {

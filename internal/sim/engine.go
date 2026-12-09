@@ -4,6 +4,10 @@
 // goes on with the last snapshot, because a dispatcher still needs routes when the weather API is down. Run checks
 // the context again after a tick because select picks at random when the tick and the cancellation are both ready.
 //
+// The scenario keeps its own clock, one simulated hour per step to match the hourly rain, starting at the wall time the
+// engine was made. Each step new synthetic calls join the triage queue stamped with that clock, and every waiting
+// call is aged to it, so a call left waiting for three steps has waited three hours.
+//
 // Tracked routes are copied out under the lock and recomputed without it, so Track and Untrack never wait for a
 // recomputation; a route untracked meanwhile is dropped when the results merge back. Routes are kept in ID order.
 
@@ -18,17 +22,24 @@ import (
 
 	"github.com/labibkamran/Rescue-Grid/internal/flood"
 	"github.com/labibkamran/Rescue-Grid/internal/reroute"
+	"github.com/labibkamran/Rescue-Grid/internal/triage"
 )
+
+const simStep = time.Hour
 
 type EngineConfig struct {
 	Driver  *FloodDriver
 	Store   *flood.Store
 	Planner *reroute.Planner
+	Calls   *CallGenerator
+	Triage  *triage.Queue
 	Clock   func() time.Time
 }
 
 type StepResult struct {
 	Flood    FloodStatus
+	SimTime  time.Time
+	NewCalls []triage.Call
 	Rerouted []reroute.Route
 }
 
@@ -38,13 +49,20 @@ type Engine struct {
 	mu     sync.Mutex
 	routes []reroute.Route
 	nextID int
+	simNow time.Time
 }
 
 func NewEngine(cfg EngineConfig) *Engine {
 	if cfg.Clock == nil {
 		cfg.Clock = time.Now
 	}
-	return &Engine{cfg: cfg}
+	return &Engine{cfg: cfg, simNow: cfg.Clock()}
+}
+
+func (e *Engine) SimTime() time.Time {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return e.simNow
 }
 
 func (e *Engine) Track(source, target int32, vehicle flood.Vehicle) reroute.Route {
@@ -79,6 +97,11 @@ func (e *Engine) Step(ctx context.Context) (StepResult, error) {
 	if err != nil {
 		return StepResult{}, err
 	}
+	simNow := e.advanceClock()
+	calls, err := e.admitCalls(next, simNow)
+	if err != nil {
+		return StepResult{}, err
+	}
 	routes := e.Routes()
 	var stale []reroute.Route
 	for _, i := range e.cfg.Planner.Affected(routes, prev, next, now) {
@@ -88,7 +111,27 @@ func (e *Engine) Step(ctx context.Context) (StepResult, error) {
 	if err != nil {
 		return StepResult{}, err
 	}
-	return StepResult{Flood: e.cfg.Driver.Status(), Rerouted: e.merge(fresh)}, nil
+	return StepResult{Flood: e.cfg.Driver.Status(), SimTime: simNow, NewCalls: calls, Rerouted: e.merge(fresh)}, nil
+}
+
+func (e *Engine) advanceClock() time.Time {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.simNow = e.simNow.Add(simStep)
+	return e.simNow
+}
+
+func (e *Engine) admitCalls(snap *flood.Snapshot, simNow time.Time) ([]triage.Call, error) {
+	generated := e.cfg.Calls.Next(snap, simNow)
+	admitted := make([]triage.Call, 0, len(generated))
+	for _, c := range generated {
+		added, err := e.cfg.Triage.Add(c, simNow)
+		if err != nil {
+			return nil, err
+		}
+		admitted = append(admitted, added)
+	}
+	return admitted, e.cfg.Triage.Age(simNow)
 }
 
 func (e *Engine) merge(fresh []reroute.Route) []reroute.Route {
