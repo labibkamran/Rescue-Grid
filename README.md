@@ -71,6 +71,17 @@ The fleet is synthetic (assumption A4): 20 ambulances seating 6, stationed at ho
 relief camps. Every simulated hour each busy unit moves one leg, then a dispatch round takes the 60 most urgent calls;
 medical calls go to hospitals, the rest to relief camps, and calls left unserved keep waiting.
 
+## Benchmarks
+
+```sh
+go run ./cmd/bench             # about 2 minutes; writes bench/results.csv
+go test -run '^$' -bench . ./internal/...
+```
+
+`cmd/bench` times every algorithm over a range of sizes (median of 5 runs, garbage collected before each) and
+writes the theoretical bound, the ratio T(n) / g(n) and the measured log-log slope beside the expected one. The
+Karachi routing and re-routing cases need `data/graph.bin`.
+
 ## Development
 
 ```sh
