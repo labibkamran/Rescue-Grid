@@ -23,12 +23,13 @@ type Deps struct {
 }
 
 type Server struct {
-	deps  Deps
-	stats GraphStats
-	roads FeatureCollection
-	index *geo.Index
-	astar *route.AStar
-	mux   *http.ServeMux
+	deps   Deps
+	stats  GraphStats
+	roads  FeatureCollection
+	index  *geo.Index
+	astar  *route.AStar
+	mux    *http.ServeMux
+	events *hub
 
 	facilityAt map[facility.Kind]map[int32]int
 }
@@ -44,12 +45,13 @@ type GraphStats struct {
 
 func New(deps Deps) *Server {
 	s := &Server{
-		deps:  deps,
-		stats: computeStats(deps),
-		roads: arterialRoads(deps.Graph),
-		index: geo.NewIndex(deps.Graph.Lat, deps.Graph.Lon),
-		astar: route.NewAStar(deps.Graph),
-		mux:   http.NewServeMux(),
+		deps:   deps,
+		stats:  computeStats(deps),
+		roads:  arterialRoads(deps.Graph),
+		index:  geo.NewIndex(deps.Graph.Lat, deps.Graph.Lon),
+		astar:  route.NewAStar(deps.Graph),
+		mux:    http.NewServeMux(),
+		events: newHub(),
 
 		facilityAt: facilitiesByVertex(deps.Facilities),
 	}
@@ -58,6 +60,7 @@ func New(deps Deps) *Server {
 	s.mux.HandleFunc("GET /api/graph/roads", s.handleRoads)
 	s.mux.HandleFunc("GET /api/route", s.handleRoute)
 	s.mux.HandleFunc("GET /api/route/nearest", s.handleNearest)
+	s.mux.HandleFunc("GET /api/events", s.handleEvents)
 	return s
 }
 

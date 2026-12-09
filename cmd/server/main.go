@@ -1,7 +1,8 @@
 // Command server loads data/graph.bin and data/facilities.json (written by cmd/ingest), snaps each facility to its
 // nearest road vertex, and serves the JSON API under /api/ and the Leaflet frontend from web/. It listens on
 // localhost by default because the engine is a single-laptop prototype, not a public service (project document,
-// Scope). Every connection phase has a timeout, and SIGINT or SIGTERM shuts the server down gracefully.
+// Scope). Every connection phase but the response has a timeout (event streams stay open), and SIGINT or SIGTERM
+// shuts the server down gracefully: request contexts derive from the signal context, so open event streams end too.
 //
 //	go run ./cmd/server [-addr 127.0.0.1:8080] [-data data] [-web web]
 package main
@@ -55,6 +56,7 @@ func run(ctx context.Context, addr, dataDir, webDir string) error {
 	srv := &http.Server{
 		Handler:           mux,
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, IdleTimeout: 60 * time.Second,
+		BaseContext: func(net.Listener) context.Context { return ctx },
 	}
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
