@@ -120,3 +120,13 @@ button.quiet { border-color: transparent; color: var(--muted); }
 .swatch.frontier { background: #fab005; }
 .swatch.found { background: #2f9e44; }
 .counter-title { font-size: 13px; font-weight: 600; margin: 12px 0 6px; }
+body.page { display: block; height: auto; padding: 24px; }
+.page-header { max-width: 1200px; margin: 0 auto 16px; }
+.cards { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 16px; }
+.card { border: 1px solid var(--line); border-radius: 8px; padding: 14px; background: #fff; }
+.card h2 { margin: 0 0 8px; color: var(--ink); font-size: 15px; }
+.card svg { width: 100%; height: auto; font: 11px system-ui, sans-serif; }
+.card table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; font-variant-numeric: tabular-nums; }
+.card th, .card td { text-align: left; padding: 3px 4px; border-top: 1px solid var(--line); }
+.card td.num, .card th.num { text-align: right; }
+.series-key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }

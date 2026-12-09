@@ -81,7 +81,7 @@ go test -run '^$' -bench . ./internal/...
 
 `cmd/bench` times every algorithm over a range of sizes (median of 5 runs, garbage collected before each) and
 writes the theoretical bound, the ratio T(n) / g(n) and the measured log-log slope beside the expected one. The
-Karachi routing and re-routing cases need `data/graph.bin`.
+Karachi routing and re-routing cases need `data/graph.bin`. http://127.0.0.1:8080/bench.html charts the last run.
 
 ## Development
 

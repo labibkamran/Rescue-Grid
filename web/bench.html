@@ -1,0 +1,21 @@
+<!doctype html>
+<!-- Benchmark view: measured runtime against the theoretical bound for each algorithm, read from /api/bench/latest. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rescue-Grid · benchmarks</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="page">
+  <header class="page-header">
+    <h1>Benchmarks</h1>
+    <p class="subtitle">Measured median runtime (solid) against the theoretical bound scaled to fit (dashed), log-log
+      axes. <a href="index.html">Back to operations</a></p>
+    <p id="bench-env" class="hint"></p>
+  </header>
+  <main id="bench-cards" class="cards" aria-live="polite"></main>
+  <script type="module" src="bench.js"></script>
+</body>
+</html>
