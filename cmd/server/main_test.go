@@ -17,6 +17,11 @@ import (
 	"github.com/labibkamran/Rescue-Grid/internal/graph"
 )
 
+var bases = []facility.Facility{
+	{ID: 0, Kind: facility.Hospital, Name: "hospital", Lat: 24.90, Lon: 67.05, Capacity: 50},
+	{ID: 1, Kind: facility.Camp, Name: "camp", Lat: 24.86, Lon: 67.01, Capacity: 300},
+}
+
 func writeFixtures(t *testing.T, fs []facility.Facility) string {
 	t.Helper()
 	dir := t.TempDir()
@@ -56,6 +61,7 @@ func TestLoadSnapsFacilitiesAndDropsOffGraphOnes(t *testing.T) {
 	dir := writeFixtures(t, []facility.Facility{
 		{ID: 0, Kind: facility.Hospital, Name: "on graph", Lat: 24.9001, Lon: 67.0501, Capacity: 50},
 		{ID: 1, Kind: facility.Camp, Name: "20 km away", Lat: 25.08, Lon: 67.05, Capacity: 300},
+		{ID: 2, Kind: facility.Camp, Name: "on graph", Lat: 24.8601, Lon: 67.0101, Capacity: 300},
 	})
 
 	deps, err := load(dir, 1)
@@ -63,8 +69,8 @@ func TestLoadSnapsFacilitiesAndDropsOffGraphOnes(t *testing.T) {
 	if err != nil {
 		t.Fatalf("load: %v", err)
 	}
-	if deps.Graph.NumVertices() != 2 || len(deps.Facilities) != 1 || deps.Facilities[0].Vertex != 1 {
-		t.Errorf("deps = V=%d facilities %+v, want V=2 and facility 0 at vertex 1",
+	if deps.Graph.NumVertices() != 2 || len(deps.Facilities) != 2 || deps.Facilities[0].Vertex != 1 || deps.Facilities[1].Vertex != 0 {
+		t.Errorf("deps = V=%d facilities %+v, want V=2, facility 0 at vertex 1 and facility 2 at vertex 0",
 			deps.Graph.NumVertices(), deps.Facilities)
 	}
 }
@@ -78,7 +84,7 @@ func TestLoadExplainsMissingDataFiles(t *testing.T) {
 }
 
 func TestRunFailsWhenPortIsTaken(t *testing.T) {
-	dir := writeFixtures(t, nil)
+	dir := writeFixtures(t, bases)
 	taken, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
@@ -93,7 +99,7 @@ func TestRunFailsWhenPortIsTaken(t *testing.T) {
 }
 
 func TestRunShutsDownWhenContextIsCancelled(t *testing.T) {
-	dir := writeFixtures(t, nil)
+	dir := writeFixtures(t, bases)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
@@ -103,7 +109,7 @@ func TestRunShutsDownWhenContextIsCancelled(t *testing.T) {
 }
 
 func TestLoadNamesReplaysByFile(t *testing.T) {
-	dir := writeFixtures(t, nil)
+	dir := writeFixtures(t, bases)
 	fixture, err := os.ReadFile(filepath.Join("..", "..", "internal", "flood", "testdata", "openmeteo_2020-08-27.json"))
 	if err != nil {
 		t.Fatal(err)
@@ -123,7 +129,7 @@ func TestLoadNamesReplaysByFile(t *testing.T) {
 }
 
 func TestLoadRejectsBrokenHotspots(t *testing.T) {
-	dir := writeFixtures(t, nil)
+	dir := writeFixtures(t, bases)
 	if err := os.WriteFile(filepath.Join(dir, "hotspots.geojson"), []byte(`{"features":`), 0o600); err != nil {
 		t.Fatal(err)
 	}

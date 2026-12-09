@@ -11,7 +11,8 @@
 // corridorNeighbours nearest; see package apsp for the measurements behind both values) is rebuilt in the background.
 //
 // Each step also admits synthetic calls (dryCallsPerHour in a dry city, up to dryCallsPerHour + floodCallsPerHour
-// at a 2022-sized flood; assumptions, see sim.CallGenerator) drawn from -seed.
+// at a 2022-sized flood; assumptions, see sim.CallGenerator) drawn from -seed, moves the fleet of ambulances and
+// boats (the project document's 30 units, split as an assumption) and runs a dispatch round on the waiting calls.
 //
 //	go run ./cmd/server [-addr 127.0.0.1:8080] [-data data] [-web web] [-tick 2s] [-seed 1]
 package main
@@ -52,6 +53,8 @@ const (
 
 	dryCallsPerHour   = 1
 	floodCallsPerHour = 30
+	ambulances        = 20
+	boats             = 10
 	shutdownTimeout   = 10 * time.Second
 )
 
@@ -152,21 +155,25 @@ func load(dataDir string, seed uint64) (api.Deps, error) {
 		return api.Deps{}, err
 	}
 	queue := triage.NewQueue(weights)
+	planner := reroute.NewPlanner(g, reroute.Options{Workers: runtime.NumCPU(), Refresh: routeRefresh})
+	fleet, err := sim.NewFleet(g, planner, snapped, sim.FleetConfig{Seed: seed, Ambulances: ambulances, Boats: boats})
+	if err != nil {
+		return api.Deps{}, err
+	}
+	corridor := apsp.CorridorVertices(g, facilityVertices(snapped), corridorCellDeg)
+	keeper := sim.NewCorridorKeeper(g, corridor, corridorNeighbours)
 	calls := sim.CallConfig{Seed: seed, DryPerHour: dryCallsPerHour, FloodPerHour: floodCallsPerHour}
 	engine := sim.NewEngine(sim.EngineConfig{
-		Driver: driver, Store: store,
-		Planner: reroute.NewPlanner(g, reroute.Options{Workers: runtime.NumCPU(), Refresh: routeRefresh}),
-		Calls:   sim.NewCallGenerator(g, calls),
-		Triage:  queue,
+		Driver: driver, Store: store, Planner: planner, Calls: sim.NewCallGenerator(g, calls), Triage: queue,
+		Fleet: fleet, Corridor: keeper,
 	})
-	corridor := apsp.CorridorVertices(g, facilityVertices(snapped), corridorCellDeg)
 	loadTime := time.Since(start)
 	slog.Info("loaded", "vertices", g.NumVertices(), "edges", g.NumEdges(),
 		"facilities", len(snapped), "facilitiesOffGraph", dropped, "replays", driver.ReplayNames(),
 		"corridorVertices", len(corridor), "ms", loadTime.Milliseconds())
 	return api.Deps{
 		Graph: g, Facilities: snapped, LoadTime: loadTime, Flood: store, Driver: driver, Engine: engine,
-		Corridor: sim.NewCorridorKeeper(g, corridor, corridorNeighbours), Triage: queue,
+		Corridor: keeper, Triage: queue,
 	}, nil
 }
 

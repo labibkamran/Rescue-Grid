@@ -221,3 +221,17 @@ func TestParseMethod(t *testing.T) {
 		}
 	}
 }
+
+func TestNewFleetNeedsABaseForEachKindOfUnit(t *testing.T) {
+	g, err := graph.Build([]graph.Vertex{{Lat: 24.9, Lon: 67.0}}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	onlyHospital := []facility.Facility{{ID: 100, Kind: facility.Hospital, Capacity: 50}}
+
+	_, err = sim.NewFleet(g, reroute.NewPlanner(g, reroute.Options{}), onlyHospital, sim.FleetConfig{Ambulances: 1, Boats: 1})
+
+	if err == nil {
+		t.Error("stationed boats with no relief camp, want an error")
+	}
+}

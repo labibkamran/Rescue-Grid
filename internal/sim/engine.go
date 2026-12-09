@@ -8,6 +8,11 @@
 // engine was made. Each step new synthetic calls join the triage queue stamped with that clock, and every waiting
 // call is aged to it, so a call left waiting for three steps has waited three hours.
 //
+// After the calls, every busy unit moves one step and a dispatch round takes the top dispatchBatch calls from the
+// triage queue (section 7: 60 calls, the size the document plans the LP for); the calls it cannot serve go back to
+// wait. Rounds use the method of the last Dispatch call, LP until then, and are skipped until the corridor matrix is
+// first built.
+//
 // Tracked routes are copied out under the lock and recomputed without it, so Track and Untrack never wait for a
 // recomputation; a route untracked meanwhile is dropped when the results merge back. Routes are kept in ID order.
 
@@ -15,6 +20,7 @@ package sim
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"slices"
 	"sync"
@@ -25,21 +31,30 @@ import (
 	"github.com/labibkamran/Rescue-Grid/internal/triage"
 )
 
-const simStep = time.Hour
+const (
+	simStep       = time.Hour
+	dispatchBatch = 60
+)
+
+var ErrCorridorNotReady = errors.New("corridor matrix not built yet")
 
 type EngineConfig struct {
-	Driver  *FloodDriver
-	Store   *flood.Store
-	Planner *reroute.Planner
-	Calls   *CallGenerator
-	Triage  *triage.Queue
-	Clock   func() time.Time
+	Driver   *FloodDriver
+	Store    *flood.Store
+	Planner  *reroute.Planner
+	Calls    *CallGenerator
+	Triage   *triage.Queue
+	Fleet    *Fleet
+	Corridor *CorridorKeeper
+	Clock    func() time.Time
 }
 
 type StepResult struct {
 	Flood    FloodStatus
 	SimTime  time.Time
 	NewCalls []triage.Call
+	Moved    []UnitView
+	Round    *RoundResult
 	Rerouted []reroute.Route
 }
 
@@ -50,13 +65,14 @@ type Engine struct {
 	routes []reroute.Route
 	nextID int
 	simNow time.Time
+	method Method
 }
 
 func NewEngine(cfg EngineConfig) *Engine {
 	if cfg.Clock == nil {
 		cfg.Clock = time.Now
 	}
-	return &Engine{cfg: cfg, simNow: cfg.Clock()}
+	return &Engine{cfg: cfg, simNow: cfg.Clock(), method: MethodLP}
 }
 
 func (e *Engine) SimTime() time.Time {
@@ -102,6 +118,14 @@ func (e *Engine) Step(ctx context.Context) (StepResult, error) {
 	if err != nil {
 		return StepResult{}, err
 	}
+	moved, err := e.cfg.Fleet.Advance(ctx, simStep, next, now)
+	if err != nil {
+		return StepResult{}, err
+	}
+	round, err := e.stepRound(ctx, next, now)
+	if err != nil {
+		return StepResult{}, err
+	}
 	routes := e.Routes()
 	var stale []reroute.Route
 	for _, i := range e.cfg.Planner.Affected(routes, prev, next, now) {
@@ -111,7 +135,40 @@ func (e *Engine) Step(ctx context.Context) (StepResult, error) {
 	if err != nil {
 		return StepResult{}, err
 	}
-	return StepResult{Flood: e.cfg.Driver.Status(), SimTime: simNow, NewCalls: calls, Rerouted: e.merge(fresh)}, nil
+	return StepResult{
+		Flood: e.cfg.Driver.Status(), SimTime: simNow, NewCalls: calls, Moved: moved, Round: round, Rerouted: e.merge(fresh),
+	}, nil
+}
+
+func (e *Engine) Dispatch(ctx context.Context, m Method) (RoundResult, error) {
+	e.mu.Lock()
+	e.method = m
+	e.mu.Unlock()
+	return e.dispatchRound(ctx, m, e.cfg.Store.Load(), e.cfg.Clock())
+}
+
+func (e *Engine) stepRound(ctx context.Context, snap *flood.Snapshot, now time.Time) (*RoundResult, error) {
+	e.mu.Lock()
+	m := e.method
+	e.mu.Unlock()
+	res, err := e.dispatchRound(ctx, m, snap, now)
+	if errors.Is(err, ErrCorridorNotReady) {
+		return nil, nil
+	}
+	return &res, err
+}
+
+func (e *Engine) dispatchRound(ctx context.Context, m Method, snap *flood.Snapshot, now time.Time) (RoundResult, error) {
+	corridor := e.cfg.Corridor.Current()
+	if corridor == nil {
+		return RoundResult{}, ErrCorridorNotReady
+	}
+	batch := e.cfg.Triage.Take(dispatchBatch)
+	res, err := e.cfg.Fleet.Dispatch(ctx, Round{Method: m, Calls: batch, Corridor: corridor, Snapshot: snap, Now: now})
+	if err != nil {
+		return RoundResult{}, errors.Join(err, e.cfg.Triage.Return(batch))
+	}
+	return res, e.cfg.Triage.Return(res.Unserved)
 }
 
 func (e *Engine) advanceClock() time.Time {
