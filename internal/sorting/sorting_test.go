@@ -23,6 +23,7 @@ var algorithms = []algorithm{
 	{"bubble", sorting.Bubble[int], 2000},
 	{"selection", sorting.Selection[int], 2000},
 	{"insertion", sorting.Insertion[int], 2000},
+	{"merge", sorting.Merge[int], 100_000},
 }
 
 func inputs(n int) map[string][]int {
@@ -63,7 +64,7 @@ func TestStableSortsKeepArrivalOrderOfEqualKeys(t *testing.T) {
 	want := slices.Clone(in)
 	slices.SortStableFunc(want, byKey)
 	stable := map[string]func([]record, func(a, b record) int){
-		"bubble": sorting.Bubble[record], "insertion": sorting.Insertion[record],
+		"bubble": sorting.Bubble[record], "insertion": sorting.Insertion[record], "merge": sorting.Merge[record],
 	}
 
 	for name, sort := range stable {
