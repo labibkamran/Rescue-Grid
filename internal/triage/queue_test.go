@@ -46,6 +46,28 @@ func TestTakeReturnsMostUrgentFirstAndTiesByArrival(t *testing.T) {
 	}
 }
 
+func TestReturnPutsAnUnservedCallBackWithItsIDAndScore(t *testing.T) {
+	q := triage.NewQueue(triage.DefaultWeights())
+	mustAdd(t, q, triage.Call{People: 1, CreatedAt: t0}, t0)
+	mustAdd(t, q, triage.Call{People: 2, Medical: true, CreatedAt: t0}, t0)
+	batch := q.Take(2)
+
+	err := q.Return(batch[1:])
+
+	if got := q.Take(2); err != nil || len(got) != 1 || got[0] != batch[1] {
+		t.Errorf("after return took %+v (err %v), want exactly %+v", got, err, batch[1])
+	}
+}
+
+func TestReturnRejectsACallStillWaiting(t *testing.T) {
+	q := triage.NewQueue(triage.DefaultWeights())
+	waiting := mustAdd(t, q, triage.Call{People: 1, CreatedAt: t0}, t0)
+
+	if err := q.Return([]triage.Call{waiting}); err == nil || q.Len() != 1 {
+		t.Errorf("return of a waiting call: err %v, len %d; want an error and one call", err, q.Len())
+	}
+}
+
 func TestAgingLetsAnOldCallOvertakeANewerOne(t *testing.T) {
 	q := triage.NewQueue(triage.DefaultWeights())
 	mustAdd(t, q, triage.Call{People: 1, CreatedAt: t0}, t0)

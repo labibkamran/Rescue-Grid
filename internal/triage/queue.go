@@ -2,8 +2,9 @@
 // 7). Age rescores every waiting call for the current time. When few scores changed it raises each with IncreaseKey,
 // O(k log n); when many did, as the waiting term makes them all rise together, it rebuilds the heap bottom-up in
 // O(n). The switch is at k log2 n > n, where k IncreaseKey calls stop being cheaper than one rebuild. Equal scores
-// leave in arrival order because ids grow with arrival. The queue assigns call ids and is safe for concurrent use:
-// the API adds calls while the scenario loop ages and dispatches them.
+// leave in arrival order because ids grow with arrival. Dispatch takes the top k calls as its batch (section 7) and
+// hands back the ones it could not serve with Return, which keeps their ids and scores. The queue assigns call ids
+// and is safe for concurrent use: the API adds calls while the scenario loop ages and dispatches them.
 
 package triage
 
@@ -83,6 +84,18 @@ func (q *Queue) Take(k int) []Call {
 		delete(q.calls, id)
 	}
 	return taken
+}
+
+func (q *Queue) Return(calls []Call) error {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	for _, c := range calls {
+		if err := q.heap.Insert(c.ID, c.Score); err != nil {
+			return fmt.Errorf("return call %d: %w", c.ID, err)
+		}
+		q.calls[c.ID] = c
+	}
+	return nil
 }
 
 func (q *Queue) Waiting() []Call {
