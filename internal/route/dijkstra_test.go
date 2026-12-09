@@ -1,5 +1,7 @@
 // Dijkstra is checked against brute force (every simple path) on small random graphs, the "Dijkstra vs brute force"
-// row of the test plan, and path reconstruction is checked to add up to the reported distance.
+// row of the test plan, and path reconstruction is checked to add up to the reported distance. The benchmark runs
+// random point-to-point searches on a 20,000-vertex geometric graph; A* against Dijkstra is measured by cmd/bench on
+// Karachi, because the long random edges of these test graphs make the straight-line heuristic unrealistically weak.
 
 package route_test
 
@@ -118,5 +120,13 @@ func TestPathToUnreachableVertex(t *testing.T) {
 
 	if _, _, ok := route.Dijkstra(g, 0, 1, route.BaseTime(g)).PathTo(1); ok {
 		t.Error("PathTo reported a path to an unreachable vertex")
+	}
+}
+
+func BenchmarkDijkstra(b *testing.B) {
+	g := geometricGraph(rand.New(rand.NewPCG(7, 8)), 20_000)
+	w, rng := route.BaseTime(g), rand.New(rand.NewPCG(9, 10))
+	for b.Loop() {
+		route.Dijkstra(g, int32(rng.IntN(g.NumVertices())), int32(rng.IntN(g.NumVertices())), w)
 	}
 }

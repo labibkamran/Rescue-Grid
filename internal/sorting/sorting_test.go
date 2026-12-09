@@ -1,11 +1,13 @@
 // Every sort is checked against slices.SortFunc on random, sorted, reversed, all-equal and empty inputs. Quadratic
 // sorts get inputs up to 2,000 elements; O(n log n) sorts also get 100,000, the size the project document names.
-// Stable sorts are additionally checked to keep equal keys in input order.
+// Stable sorts are additionally checked to keep equal keys in input order. Benchmarks time each sort at 1,000
+// elements and at its largest tested size, and both quicksort pivot rules on sorted input (the Week 4 worst case).
 
 package sorting_test
 
 import (
 	"cmp"
+	"fmt"
 	"math/rand/v2"
 	"slices"
 	"testing"
@@ -76,5 +78,38 @@ func TestStableSortsKeepArrivalOrderOfEqualKeys(t *testing.T) {
 		if !slices.Equal(got, want) {
 			t.Errorf("%s reordered equal keys", name)
 		}
+	}
+}
+
+func BenchmarkSorts(b *testing.B) {
+	for _, alg := range algorithms {
+		for _, n := range []int{1000, alg.maxN} {
+			input := rand.New(rand.NewPCG(1, uint64(n))).Perm(n)
+			work := make([]int, n)
+			b.Run(fmt.Sprintf("%s/n=%d", alg.name, n), func(b *testing.B) {
+				for b.Loop() {
+					copy(work, input)
+					alg.sort(work, cmp.Compare[int])
+				}
+			})
+		}
+	}
+}
+
+func BenchmarkQuickOnSortedInput(b *testing.B) {
+	sorted := make([]int, 2000)
+	for i := range sorted {
+		sorted[i] = i
+	}
+	work := make([]int, len(sorted))
+	for name, sort := range map[string]func([]int, func(a, b int) int){
+		"randomized": sorting.Quick[int], "fixed-pivot": sorting.QuickFixedPivot[int],
+	} {
+		b.Run(name, func(b *testing.B) {
+			for b.Loop() {
+				copy(work, sorted)
+				sort(work, cmp.Compare[int])
+			}
+		})
 	}
 }

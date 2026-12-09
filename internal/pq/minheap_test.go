@@ -1,5 +1,5 @@
 // Model-based tests for MinHeap: random Push, DecreaseKey and PopMin sequences are mirrored on a plain map, and the
-// heap must agree with the model after every operation.
+// heap must agree with the model after every operation. The benchmark pushes and pops 100,000 keys, O(n log n).
 
 package pq_test
 
@@ -94,5 +94,23 @@ func TestMinHeapForgetsPoppedItems(t *testing.T) {
 
 	if h.Contains(1) || h.Len() != 0 {
 		t.Error("popped item still reported as contained")
+	}
+}
+
+func BenchmarkMinHeapPushThenPopAll(b *testing.B) {
+	const n = 100_000
+	keys := make([]float64, n)
+	rng := rand.New(rand.NewPCG(3, 4))
+	for i := range keys {
+		keys[i] = rng.Float64()
+	}
+	for b.Loop() {
+		h := pq.NewMinHeap(n)
+		for id, k := range keys {
+			h.Push(int32(id), k)
+		}
+		for h.Len() > 0 {
+			h.PopMin()
+		}
 	}
 }

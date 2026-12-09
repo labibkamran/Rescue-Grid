@@ -1,6 +1,7 @@
 // Tests for LP dispatch: it beats greedy where greedy is myopic, respects capacity, and on tiny random scenarios
 // (3 units, 4 calls, 2 facilities) reaches the best objective found by enumerating every assignment (project
-// document, Testing: "Simplex vs brute force").
+// document, Testing: "Simplex vs brute force"). The benchmark times LP and greedy at the document's size: 30 units,
+// 60 calls and 20 facilities.
 
 package dispatch_test
 
@@ -128,4 +129,44 @@ func bestByEnumeration(in dispatch.Input, w dispatch.Weights) float64 {
 	}
 	walk(0, 0)
 	return best
+}
+
+func sizedScenario(rng *rand.Rand, units, calls, facilities int) dispatch.Input {
+	in := dispatch.Input{}
+	for f := range facilities {
+		in.Facilities = append(in.Facilities, dispatch.Facility{ID: 100 + f, Capacity: 20 + rng.IntN(60)})
+	}
+	for u := range units {
+		in.Units = append(in.Units, dispatch.Unit{ID: 10 + u})
+		in.UnitToCall = append(in.UnitToCall, randomTimes(rng, calls, 1800))
+	}
+	for c := range calls {
+		in.Calls = append(in.Calls, triage.Call{ID: c + 1, Score: float64(2 + rng.IntN(15)), People: 1 + rng.IntN(10)})
+		in.CallToFacility = append(in.CallToFacility, randomTimes(rng, facilities, 1200))
+	}
+	return in
+}
+
+func randomTimes(rng *rand.Rand, n int, maxSec int) []float64 {
+	row := make([]float64, n)
+	for i := range row {
+		row[i] = float64(60 + rng.IntN(maxSec))
+	}
+	return row
+}
+
+func BenchmarkDispatchAtDocumentSize(b *testing.B) {
+	in, w := sizedScenario(rand.New(rand.NewPCG(11, 12)), 30, 60, 20), dispatch.DefaultWeights()
+	b.Run("lp", func(b *testing.B) {
+		for b.Loop() {
+			if _, err := dispatch.LP(in, w); err != nil {
+				b.Fatal(err)
+			}
+		}
+	})
+	b.Run("greedy", func(b *testing.B) {
+		for b.Loop() {
+			dispatch.GreedyNearest(in, w)
+		}
+	})
 }

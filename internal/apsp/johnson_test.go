@@ -1,5 +1,6 @@
 // Cross-checks of the three all-pairs methods (project document, Testing: "Floyd Warshall vs Johnson vs repeated
-// Dijkstra ... all three matrices equal") and of Bellman-Ford on its own, on random digraphs from randomEdges.
+// Dijkstra ... all three matrices equal") and of Bellman-Ford on its own, on random digraphs from randomEdges. The
+// benchmark times the three methods on one dense 150-vertex digraph.
 
 package apsp_test
 
@@ -114,5 +115,24 @@ func TestNegativeCycles(t *testing.T) {
 	}
 	if errFromOutside != nil || dist[4] != 0 || !math.IsInf(dist[0], 1) {
 		t.Errorf("bellman-ford from 4 = %v %v, want no error: the cycle is unreachable from 4", dist, errFromOutside)
+	}
+}
+
+func BenchmarkAllPairs(b *testing.B) {
+	d, err := apsp.NewDigraph(150, randomEdges(5, 150, false))
+	if err != nil {
+		b.Fatal(err)
+	}
+	solvers := map[string]func(*apsp.Digraph) (*apsp.Matrix, error){
+		"floyd-warshall": apsp.FloydWarshall, "johnson": apsp.Johnson, "repeated-dijkstra": apsp.RepeatedDijkstra,
+	}
+	for name, solve := range solvers {
+		b.Run(name, func(b *testing.B) {
+			for b.Loop() {
+				if _, err := solve(d); err != nil {
+					b.Fatal(err)
+				}
+			}
+		})
 	}
 }
