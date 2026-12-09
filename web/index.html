@@ -27,6 +27,31 @@
         <dt>Load time</dt><dd data-stat="loadMs">…</dd>
       </dl>
     </section>
+    <section aria-labelledby="flood-heading">
+      <h2 id="flood-heading">Flood</h2>
+      <form id="flood-form" class="flood-form">
+        <label>Rain source
+          <select name="mode">
+            <option value="dry">Dry</option>
+            <option value="storm">Scripted storm</option>
+            <option value="replay">Monsoon replay</option>
+            <option value="live">Live (Open-Meteo)</option>
+          </select>
+        </label>
+        <label data-for="storm">Peak mm/h <input name="peak" type="number" min="1" max="150" step="1" value="40"></label>
+        <label data-for="replay">Replay <select name="replay"></select></label>
+        <button type="submit">Apply</button>
+      </form>
+      <p id="flood-status" class="hint" role="status"></p>
+      <dl class="stats">
+        <dt>Source</dt><dd data-flood="source">—</dd>
+        <dt>Rain hour</dt><dd data-flood="hour">—</dd>
+        <dt>Rain at</dt><dd data-flood="at">—</dd>
+        <dt>Flood version</dt><dd data-flood="version">—</dd>
+        <dt>Slow roads</dt><dd data-flood="slow">—</dd>
+        <dt>Closed roads</dt><dd data-flood="closed">—</dd>
+      </dl>
+    </section>
     <section aria-labelledby="route-heading">
       <h2 id="route-heading">Route</h2>
       <fieldset class="algo">
@@ -53,6 +78,8 @@
       <ul class="legend">
         <li><span class="swatch hospital"></span>Hospital</li>
         <li><span class="swatch camp"></span>Relief camp</li>
+        <li><span class="swatch line slow"></span>Flooded road, slow</li>
+        <li><span class="swatch line closed"></span>Flooded road, closed</li>
       </ul>
     </section>
     <p id="status" role="status"></p>

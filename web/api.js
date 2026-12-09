@@ -10,3 +10,14 @@ export async function getJSON(path) {
 export function latLonParam(latlng) {
   return `${latlng.lat.toFixed(6)},${latlng.lng.toFixed(6)}`;
 }
+
+export async function sendJSON(method, path, body) {
+  const res = await fetch(path, {
+    method,
+    headers: body === undefined ? {} : { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const reply = res.status === 204 ? {} : await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(reply.error || `${path}: HTTP ${res.status}`);
+  return reply;
+}

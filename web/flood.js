@@ -1,0 +1,81 @@
+// Flood panel and overlay: switches the rain source through /api/flood/mode and redraws flooded roads (orange slow,
+// red closed) whenever the server's event stream announces a new flood version. Responses can arrive out of order,
+// so a layer older than the one shown is ignored.
+import { getJSON, sendJSON } from "./api.js";
+
+const FLOOD_STYLE = {
+  slow: { color: "#f08c00", weight: 4, opacity: 0.9 },
+  closed: { color: "#e03131", weight: 5, opacity: 0.95 },
+};
+
+export function setupFlood(map, panel, events) {
+  const form = panel.querySelector("#flood-form");
+  const layer = L.geoJSON(null, { interactive: false, style: (f) => FLOOD_STYLE[f.properties.state] }).addTo(map);
+  let shownVersion = -1;
+
+  async function refreshLayer() {
+    const flood = await getJSON("/api/flood");
+    if (flood.version <= shownVersion) return;
+    shownVersion = flood.version;
+    layer.clearLayers().addData(flood.roads);
+    setText(panel, "slow", flood.slowRoads.toLocaleString());
+    setText(panel, "closed", flood.closedRoads.toLocaleString());
+  }
+
+  form.mode.addEventListener("change", () => showModeFields(form));
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      showStatus(panel, await sendJSON("POST", "/api/flood/mode", modeRequest(form)));
+      say(panel, "");
+    } catch (err) {
+      say(panel, err.message);
+    }
+  });
+  events.addEventListener("flood", (e) => {
+    showStatus(panel, JSON.parse(e.data));
+    refreshLayer().catch((err) => say(panel, err.message));
+  });
+
+  getJSON("/api/flood/mode").then((mode) => {
+    fillReplays(form.replay, mode.replays);
+    showStatus(panel, mode);
+    showModeFields(form);
+    return refreshLayer();
+  }).catch((err) => say(panel, err.message));
+}
+
+function modeRequest(form) {
+  const mode = form.mode.value;
+  if (mode === "storm") return { mode, peakMMPerHour: Number(form.peak.value) };
+  if (mode === "replay") return { mode, replay: form.replay.value };
+  return { mode };
+}
+
+function showModeFields(form) {
+  for (const field of form.querySelectorAll("[data-for]")) {
+    field.hidden = field.dataset.for !== form.mode.value;
+  }
+}
+
+function fillReplays(select, names) {
+  for (const name of names) select.add(new Option(name, name));
+}
+
+function showStatus(panel, status) {
+  const source = status.label ? `${status.mode} · ${status.label}` : status.mode;
+  const hour = status.hours ? `${status.hour + 1} of ${status.hours}` : "—";
+  const at = status.rainAt ? new Date(status.rainAt).toLocaleString() : "—";
+  setText(panel, "source", source);
+  setText(panel, "hour", hour);
+  setText(panel, "at", at);
+  setText(panel, "version", String(status.version));
+}
+
+function setText(panel, key, text) {
+  panel.querySelector(`[data-flood="${key}"]`).textContent = text;
+}
+
+function say(panel, text) {
+  panel.querySelector("#flood-status").textContent = text;
+}

@@ -1,11 +1,13 @@
 // Operations view: loads graph statistics, the engine's arterial road edges and facilities from the API and draws
-// them on a Leaflet map, then wires up the route panel. Facility names come from OpenStreetMap, so they are inserted
-// with textContent and never parsed as HTML.
+// them on a Leaflet map, then wires up the flood and route panels. One EventSource carries the server's live updates
+// to every panel; the browser reconnects it on its own after a dropped connection. Facility names come from
+// OpenStreetMap, so they are inserted with textContent and never parsed as HTML.
 import { getJSON } from "./api.js";
+import { setupFlood } from "./flood.js";
 import { setupRouting } from "./routing.js";
 
 const KARACHI = [24.89, 67.07];
-const COLORS = { hospital: "#c92a2a", camp: "#1864ab" };
+const COLORS = { hospital: "#862e9c", camp: "#1864ab" };
 const ROAD_WEIGHT = { motorway: 3, trunk: 3, primary: 2, secondary: 1.5 };
 
 const map = L.map("map", { preferCanvas: true }).setView(KARACHI, 11);
@@ -70,5 +72,8 @@ async function main() {
   }
 }
 
-setupRouting(map, document.getElementById("panel"));
+const panel = document.getElementById("panel");
+const events = new EventSource("/api/events");
+setupFlood(map, panel, events);
+setupRouting(map, panel);
 main();

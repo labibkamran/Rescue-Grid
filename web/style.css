@@ -4,7 +4,8 @@
   --muted: #5b6475;
   --line: #e3e6ec;
   --panel: #fbfbfc;
-  --hospital: #c92a2a;
+  --hospital: #862e9c;
+  --danger: #c92a2a;
   --camp: #1864ab;
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   color: var(--ink);
@@ -48,8 +49,17 @@ h2 { font-size: 13px; margin: 24px 0 8px; color: var(--muted); font-weight: 600;
 .swatch { width: 12px; height: 12px; border-radius: 50%; }
 .swatch.hospital { background: var(--hospital); }
 .swatch.camp { background: var(--camp); }
+.swatch.line { height: 4px; border-radius: 2px; }
+.swatch.slow { background: #f08c00; }
+.swatch.closed { background: #e03131; }
 
-#status { font-size: 13px; color: var(--hospital); }
+.flood-form { display: grid; gap: 8px; font-size: 14px; margin-bottom: 8px; }
+.flood-form label { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.flood-form label[hidden] { display: none; }
+.flood-form select, .flood-form input { font: inherit; font-size: 13px; padding: 4px 6px; width: 150px; }
+.flood-form button { justify-self: start; }
+
+#status { font-size: 13px; color: var(--danger); }
 
 .algo { border: 0; padding: 0; margin: 0 0 10px; display: flex; gap: 16px; font-size: 14px; }
 .buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
