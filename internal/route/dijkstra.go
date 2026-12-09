@@ -95,6 +95,8 @@ func newTree(n int) *Tree {
 	return t
 }
 
+func (t *Tree) Parent(v int32) int32 { return t.parentVertex[v] }
+
 func (t *Tree) PathTo(target int32) (vertices, edges []int32, ok bool) {
 	if math.IsInf(t.Dist[target], 1) {
 		return nil, nil, false

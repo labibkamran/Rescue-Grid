@@ -1,7 +1,7 @@
 // Tests for Floyd-Warshall against brute force on small random digraphs. randomEdges gives edges negative weights
-// without creating a negative cycle: it draws non-negative weights and reweights them with random potentials,
-// w(u, v) + p(u) - p(v), which leaves every cycle's total unchanged. Edges come shuffled, so weights must follow
-// their edge into CSR order.
+// without creating a negative cycle: it draws weights of at least 1 and reweights them with random potentials,
+// w(u, v) + p(u) - p(v), which leaves every cycle's total unchanged (at least 1, since a zero-weight cycle can round
+// to slightly negative). Edges come shuffled, so weights must follow their edge into CSR order.
 
 package apsp_test
 
@@ -26,7 +26,7 @@ func randomEdges(seed uint64, n int, withNegative bool) []apsp.Edge {
 	for u := range int32(n) {
 		for v := range int32(n) {
 			if u != v && rng.Float64() < 0.4 {
-				w := float64(rng.IntN(20)) + potential[u] - potential[v]
+				w := float64(1+rng.IntN(20)) + potential[u] - potential[v]
 				edges = append(edges, apsp.Edge{From: u, To: v, Weight: w})
 			}
 		}
