@@ -15,6 +15,7 @@ import (
 	"github.com/labibkamran/Rescue-Grid/internal/geo"
 	"github.com/labibkamran/Rescue-Grid/internal/graph"
 	"github.com/labibkamran/Rescue-Grid/internal/route"
+	"github.com/labibkamran/Rescue-Grid/internal/sim"
 )
 
 type Deps struct {
@@ -22,6 +23,7 @@ type Deps struct {
 	Facilities []facility.Facility
 	LoadTime   time.Duration
 	Flood      *flood.Store
+	Driver     *sim.FloodDriver
 }
 
 type Server struct {
@@ -63,6 +65,8 @@ func New(deps Deps) *Server {
 	s.mux.HandleFunc("GET /api/route", s.handleRoute)
 	s.mux.HandleFunc("GET /api/route/nearest", s.handleNearest)
 	s.mux.HandleFunc("GET /api/flood", s.handleFlood)
+	s.mux.HandleFunc("GET /api/flood/mode", s.handleFloodMode)
+	s.mux.HandleFunc("POST /api/flood/mode", s.handleSetFloodMode)
 	s.mux.HandleFunc("GET /api/events", s.handleEvents)
 	return s
 }

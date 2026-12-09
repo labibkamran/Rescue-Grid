@@ -48,6 +48,8 @@ go run ./cmd/server
 | `GET /api/route?from=lat,lon&to=lat,lon&algo=astar\|dijkstra&vehicle=car\|ambulance\|boat` | Fastest route on the current flood state |
 | `GET /api/route/nearest?from=lat,lon&kind=hospital\|camp&vehicle=...` | Route to the nearest reachable facility |
 | `GET /api/flood` | Flooded roads (slow and closed) as GeoJSON, with the flood version |
+| `GET /api/flood/mode` | Rain source (dry, storm, replay, live), current hour and available replays |
+| `POST /api/flood/mode` | Switch rain source: `{"mode":"storm","peakMMPerHour":40}`, `{"mode":"replay","replay":"2022"}` |
 | `GET /api/events` | Server-Sent Events stream of live updates |
 
 Routes report the flood version they were computed on. Ambulances avoid water from about 20 cm deep; boats cross

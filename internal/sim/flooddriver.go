@@ -58,7 +58,7 @@ type FloodStatus struct {
 	Label   string    `json:"label"`
 	Hour    int       `json:"hour"`
 	Hours   int       `json:"hours"`
-	RainAt  time.Time `json:"rainAt"`
+	RainAt  time.Time `json:"rainAt,omitzero"`
 	Version uint64    `json:"version"`
 }
 

@@ -12,7 +12,9 @@ import (
 	"github.com/labibkamran/Rescue-Grid/internal/api"
 	"github.com/labibkamran/Rescue-Grid/internal/facility"
 	"github.com/labibkamran/Rescue-Grid/internal/flood"
+	"github.com/labibkamran/Rescue-Grid/internal/geo"
 	"github.com/labibkamran/Rescue-Grid/internal/graph"
+	"github.com/labibkamran/Rescue-Grid/internal/sim"
 )
 
 func testDeps(t *testing.T) api.Deps {
@@ -29,7 +31,12 @@ func testDeps(t *testing.T) api.Deps {
 	}
 	fs := []facility.Facility{{ID: 0, Kind: facility.Hospital, Name: "Civil", Lat: 24.9, Lon: 67.05, Capacity: 50, Vertex: 2}}
 	store := flood.NewStore(flood.DrySnapshot(g.NumEdges(), time.Time{}))
-	return api.Deps{Graph: g, Facilities: fs, LoadTime: 1500 * time.Microsecond, Flood: store}
+	grid := []geo.Point{{Lat: 24.88, Lon: 67.03}}
+	driver := sim.NewFloodDriver(sim.FloodConfig{
+		Model: flood.NewModel(g, grid, nil), Store: store, Grid: grid,
+		Replays: map[string]*flood.RainSeries{"2022": {Points: grid, Times: []time.Time{{}}, MM: [][]float64{{40}}}},
+	})
+	return api.Deps{Graph: g, Facilities: fs, LoadTime: 1500 * time.Microsecond, Flood: store, Driver: driver}
 }
 
 func get(t *testing.T, s http.Handler, url string, into any) int {

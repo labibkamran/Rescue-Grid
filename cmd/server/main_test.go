@@ -8,6 +8,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -37,6 +38,10 @@ func writeFixtures(t *testing.T, fs []facility.Facility) string {
 	}
 	defer ff.Close()
 	if err := facility.Write(ff, fs); err != nil {
+		t.Fatal(err)
+	}
+	hotspots := `{"type":"FeatureCollection","features":[]}`
+	if err := os.WriteFile(filepath.Join(dir, "hotspots.geojson"), []byte(hotspots), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	return dir
@@ -89,5 +94,38 @@ func TestRunShutsDownWhenContextIsCancelled(t *testing.T) {
 
 	if err := run(ctx, "127.0.0.1:0", dir, t.TempDir()); err != nil {
 		t.Errorf("run after cancel = %v, want clean shutdown", err)
+	}
+}
+
+func TestLoadNamesReplaysByFile(t *testing.T) {
+	dir := writeFixtures(t, nil)
+	fixture, err := os.ReadFile(filepath.Join("..", "..", "internal", "flood", "testdata", "openmeteo_2020-08-27.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(dir, "replay"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "replay", "2020.json"), fixture, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	deps, err := load(dir)
+
+	if err != nil || !slices.Equal(deps.Driver.ReplayNames(), []string{"2020"}) {
+		t.Errorf("load = %v, replays %v; want replay 2020", err, deps.Driver.ReplayNames())
+	}
+}
+
+func TestLoadRejectsBrokenHotspots(t *testing.T) {
+	dir := writeFixtures(t, nil)
+	if err := os.WriteFile(filepath.Join(dir, "hotspots.geojson"), []byte(`{"features":`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	_, err := load(dir)
+
+	if err == nil || !strings.Contains(err.Error(), "hotspots.geojson") {
+		t.Errorf("err = %v, want an error naming hotspots.geojson", err)
 	}
 }
