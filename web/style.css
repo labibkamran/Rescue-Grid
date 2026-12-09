@@ -130,3 +130,4 @@ body.page { display: block; height: auto; padding: 24px; }
 .card th, .card td { text-align: left; padding: 3px 4px; border-top: 1px solid var(--line); }
 .card td.num, .card th.num { text-align: right; }
 .series-key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+.swatch.supply { background: #0ca678; }

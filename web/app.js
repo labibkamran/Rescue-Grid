@@ -6,6 +6,7 @@ import { getJSON } from "./api.js";
 import { setupCalls } from "./calls.js";
 import { setupFlood } from "./flood.js";
 import { setupRouting } from "./routing.js";
+import { supplyLayer } from "./supply.js";
 import { setupTracking } from "./tracked.js";
 import { setupUnits } from "./units.js";
 
@@ -61,14 +62,15 @@ function roadLayer(roads) {
   });
 }
 
-async function main() {
+async function main(supply) {
   try {
     const [stats, roads, facilities] = await Promise.all([
       getJSON("/api/graph/stats"), getJSON("/api/graph/roads"), getJSON("/api/facilities"),
     ]);
     showStats(stats);
     const arterials = roadLayer(roads).addTo(map);
-    L.control.layers(null, { "Engine arterial roads": arterials }, { collapsed: false }).addTo(map);
+    const overlays = { "Engine arterial roads": arterials, "Supply corridors between camps (MST)": supply };
+    L.control.layers(null, overlays, { collapsed: false }).addTo(map);
     showFacilities(facilities);
   } catch (err) {
     document.getElementById("status").textContent = `Could not load data: ${err.message}`;
@@ -81,4 +83,4 @@ setupFlood(map, panel, events);
 setupCalls(map, panel, events);
 setupUnits(map, panel, events);
 setupRouting(map, panel, setupTracking(map, panel, events));
-main();
+main(supplyLayer(map, panel, events));
