@@ -40,8 +40,13 @@ func testDeps(t *testing.T) api.Deps {
 	engine := sim.NewEngine(sim.EngineConfig{
 		Driver: driver, Store: store, Planner: reroute.NewPlanner(g, reroute.Options{Workers: 1, Refresh: time.Hour}),
 	})
+	corridor := sim.NewCorridorKeeper(g, []int32{0, 2}, 4)
+	if _, err := corridor.Rebuild(store.Load()); err != nil {
+		t.Fatal(err)
+	}
 	return api.Deps{
 		Graph: g, Facilities: fs, LoadTime: 1500 * time.Microsecond, Flood: store, Driver: driver, Engine: engine,
+		Corridor: corridor,
 	}
 }
 

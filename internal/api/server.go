@@ -25,6 +25,7 @@ type Deps struct {
 	Flood      *flood.Store
 	Driver     *sim.FloodDriver
 	Engine     *sim.Engine
+	Corridor   *sim.CorridorKeeper
 }
 
 type Server struct {
@@ -71,6 +72,7 @@ func New(deps Deps) *Server {
 	s.mux.HandleFunc("GET /api/flood/mode", s.handleFloodMode)
 	s.mux.HandleFunc("POST /api/flood/mode", s.handleSetFloodMode)
 	s.mux.HandleFunc("GET /api/zones/stranded", s.handleStranded)
+	s.mux.HandleFunc("GET /api/apsp", s.handleAPSP)
 	s.mux.HandleFunc("GET /api/routes", s.handleTrackedRoutes)
 	s.mux.HandleFunc("POST /api/routes", s.handleTrack)
 	s.mux.HandleFunc("DELETE /api/routes/{id}", s.handleUntrack)

@@ -6,7 +6,9 @@
 // context, so open event streams end too.
 //
 // The scenario loop advances the rain one simulated hour every -tick and streams flood and route changes to the
-// browser; tracked routes are also refreshed every routeRefresh, since a reopened road can shorten them.
+// browser; tracked routes are also refreshed every routeRefresh, since a reopened road can shorten them. After each
+// step the corridor matrix (facilities plus one arterial junction per corridorCellDeg cell, each linked to its
+// corridorNeighbours nearest; see package apsp for the measurements behind both values) is rebuilt in the background.
 //
 //	go run ./cmd/server [-addr 127.0.0.1:8080] [-data data] [-web web] [-tick 2s]
 package main
@@ -23,10 +25,12 @@ import (
 	"os/signal"
 	"path/filepath"
 	"runtime"
+	"sync"
 	"syscall"
 	"time"
 
 	"github.com/labibkamran/Rescue-Grid/internal/api"
+	"github.com/labibkamran/Rescue-Grid/internal/apsp"
 	"github.com/labibkamran/Rescue-Grid/internal/facility"
 	"github.com/labibkamran/Rescue-Grid/internal/flood"
 	"github.com/labibkamran/Rescue-Grid/internal/geo"
@@ -36,9 +40,12 @@ import (
 )
 
 const (
-	maxSnapDistM    = 1000
-	routeRefresh    = 30 * time.Second
-	shutdownTimeout = 10 * time.Second
+	maxSnapDistM = 1000
+	routeRefresh = 30 * time.Second
+
+	corridorCellDeg    = 0.01
+	corridorNeighbours = 16
+	shutdownTimeout    = 10 * time.Second
 )
 
 type config struct {
@@ -79,15 +86,21 @@ func run(ctx context.Context, cfg config) error {
 	if err != nil {
 		return err
 	}
-	scenarioCtx, stopScenario := context.WithCancel(ctx)
-	scenarioDone := make(chan struct{})
-	go func() {
-		defer close(scenarioDone)
-		deps.Engine.Run(scenarioCtx, cfg.tick, server.PublishStep)
-	}()
+	background, stopBackground := context.WithCancel(ctx)
+	var workers sync.WaitGroup
+	workers.Go(func() {
+		deps.Corridor.Run(background, func(err error) { slog.Warn("corridor rebuild failed", "err", err) })
+	})
+	workers.Go(func() {
+		deps.Engine.Run(background, cfg.tick, func(result sim.StepResult) {
+			server.PublishStep(result)
+			deps.Corridor.Update(deps.Flood.Load())
+		})
+	})
+	deps.Corridor.Update(deps.Flood.Load())
 	defer func() {
-		stopScenario()
-		<-scenarioDone
+		stopBackground()
+		workers.Wait()
 	}()
 	errc := make(chan error, 1)
 	go func() { errc <- srv.Serve(ln) }()
@@ -129,11 +142,23 @@ func load(dataDir string) (api.Deps, error) {
 		Driver: driver, Store: store,
 		Planner: reroute.NewPlanner(g, reroute.Options{Workers: runtime.NumCPU(), Refresh: routeRefresh}),
 	})
+	corridor := apsp.CorridorVertices(g, facilityVertices(snapped), corridorCellDeg)
 	loadTime := time.Since(start)
 	slog.Info("loaded", "vertices", g.NumVertices(), "edges", g.NumEdges(),
 		"facilities", len(snapped), "facilitiesOffGraph", dropped, "replays", driver.ReplayNames(),
-		"ms", loadTime.Milliseconds())
-	return api.Deps{Graph: g, Facilities: snapped, LoadTime: loadTime, Flood: store, Driver: driver, Engine: engine}, nil
+		"corridorVertices", len(corridor), "ms", loadTime.Milliseconds())
+	return api.Deps{
+		Graph: g, Facilities: snapped, LoadTime: loadTime, Flood: store, Driver: driver, Engine: engine,
+		Corridor: sim.NewCorridorKeeper(g, corridor, corridorNeighbours),
+	}, nil
+}
+
+func facilityVertices(fs []facility.Facility) []int32 {
+	vertices := make([]int32, len(fs))
+	for i, f := range fs {
+		vertices[i] = f.Vertex
+	}
+	return vertices
 }
 
 func decodeGraph(path string) (*graph.Graph, error) {

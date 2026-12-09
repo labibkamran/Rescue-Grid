@@ -51,6 +51,7 @@ go run ./cmd/server            # -tick 2s: wall time per simulated hour of rain
 | `GET /api/flood/mode` | Rain source (dry, storm, replay, live), current hour and available replays |
 | `POST /api/flood/mode` | Switch rain source: `{"mode":"storm","peakMMPerHour":40}`, `{"mode":"replay","replay":"2022"}` |
 | `GET /api/zones/stranded` | Roads no ambulance can reach from any hospital on the current flood state |
+| `GET /api/apsp?algo=johnson\|floyd` | Facility-to-facility travel times on the corridor graph, runtimes of both methods and whether they agree |
 | `POST /api/routes?from=lat,lon&to=lat,lon&vehicle=...` | Track a route; the scenario loop keeps it valid as the flood changes |
 | `GET /api/routes` | Tracked routes |
 | `DELETE /api/routes/{id}` | Stop tracking a route |
