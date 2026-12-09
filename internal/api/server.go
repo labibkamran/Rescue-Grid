@@ -62,6 +62,7 @@ func New(deps Deps) *Server {
 	s.mux.HandleFunc("GET /api/graph/roads", s.handleRoads)
 	s.mux.HandleFunc("GET /api/route", s.handleRoute)
 	s.mux.HandleFunc("GET /api/route/nearest", s.handleNearest)
+	s.mux.HandleFunc("GET /api/flood", s.handleFlood)
 	s.mux.HandleFunc("GET /api/events", s.handleEvents)
 	return s
 }
