@@ -37,6 +37,7 @@ type Server struct {
 	events *hub
 
 	facilityAt map[facility.Kind]map[int32]int
+	hospitals  []int32
 }
 
 type GraphStats struct {
@@ -59,6 +60,7 @@ func New(deps Deps) *Server {
 		events: newHub(),
 
 		facilityAt: facilitiesByVertex(deps.Facilities),
+		hospitals:  hospitalVertices(deps.Facilities),
 	}
 	s.mux.HandleFunc("GET /api/graph/stats", s.handleGraphStats)
 	s.mux.HandleFunc("GET /api/facilities", s.handleFacilities)
@@ -68,6 +70,7 @@ func New(deps Deps) *Server {
 	s.mux.HandleFunc("GET /api/flood", s.handleFlood)
 	s.mux.HandleFunc("GET /api/flood/mode", s.handleFloodMode)
 	s.mux.HandleFunc("POST /api/flood/mode", s.handleSetFloodMode)
+	s.mux.HandleFunc("GET /api/zones/stranded", s.handleStranded)
 	s.mux.HandleFunc("GET /api/routes", s.handleTrackedRoutes)
 	s.mux.HandleFunc("POST /api/routes", s.handleTrack)
 	s.mux.HandleFunc("DELETE /api/routes/{id}", s.handleUntrack)
