@@ -31,12 +31,16 @@ func NewAStar(g *graph.Graph) *AStar {
 }
 
 func (a *AStar) Search(source, target int32, w Weight) *Tree {
+	return a.searcher(target, w).run(source, func(v int32) bool { return v == target })
+}
+
+func (a *AStar) searcher(target int32, w Weight) *searcher {
 	if a.maxSpeedMPerS == 0 {
-		return Dijkstra(a.g, source, target, w)
+		return newSearcher(a.g, w, nil)
 	}
 	goal := geo.Point{Lat: a.g.Lat[target], Lon: a.g.Lon[target]}
 	h := func(v int32) float64 {
 		return geo.HaversineM(geo.Point{Lat: a.g.Lat[v], Lon: a.g.Lon[v]}, goal) / a.maxSpeedMPerS * heuristicSafety
 	}
-	return newSearcher(a.g, w, h).run(source, func(v int32) bool { return v == target })
+	return newSearcher(a.g, w, h)
 }

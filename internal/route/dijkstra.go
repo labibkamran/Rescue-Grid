@@ -36,11 +36,12 @@ func Dijkstra(g *graph.Graph, source, target int32, w Weight) *Tree {
 }
 
 type searcher struct {
-	g    *graph.Graph
-	w    Weight
-	h    func(v int32) float64
-	heap *pq.MinHeap
-	tree *Tree
+	g     *graph.Graph
+	w     Weight
+	h     func(v int32) float64
+	heap  *pq.MinHeap
+	tree  *Tree
+	trace *Trace
 }
 
 func newSearcher(g *graph.Graph, w Weight, h func(v int32) float64) *searcher {
@@ -51,8 +52,11 @@ func (s *searcher) run(source int32, isGoal func(v int32) bool) *Tree {
 	s.tree.Dist[source] = 0
 	s.heap.Push(source, s.heuristic(source))
 	for s.heap.Len() > 0 {
-		u, _ := s.heap.PopMin()
+		u, key := s.heap.PopMin()
 		s.tree.Settled++
+		if s.trace != nil {
+			s.trace.record(Step{Kind: StepExtract, Vertex: u, From: -1, Key: key, HeapSize: s.heap.Len()})
+		}
 		if isGoal(u) {
 			s.tree.Reached = u
 			break
@@ -75,9 +79,12 @@ func (s *searcher) relax(u, e int32) {
 	key := candidate + s.heuristic(v)
 	if s.heap.Contains(v) {
 		s.heap.DecreaseKey(v, key)
-		return
+	} else {
+		s.heap.Push(v, key)
 	}
-	s.heap.Push(v, key)
+	if s.trace != nil {
+		s.trace.record(Step{Kind: StepImprove, Vertex: v, From: u, Key: key, HeapSize: s.heap.Len()})
+	}
 }
 
 func (s *searcher) heuristic(v int32) float64 {
