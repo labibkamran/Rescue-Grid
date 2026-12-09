@@ -4,6 +4,8 @@
 package main
 
 import (
+	"context"
+	"net"
 	"os"
 	"path/filepath"
 	"strings"
@@ -62,5 +64,30 @@ func TestLoadExplainsMissingDataFiles(t *testing.T) {
 
 	if err == nil || !strings.Contains(err.Error(), "go run ./cmd/ingest") {
 		t.Errorf("err = %v, want a hint to run cmd/ingest", err)
+	}
+}
+
+func TestRunFailsWhenPortIsTaken(t *testing.T) {
+	dir := writeFixtures(t, nil)
+	taken, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer taken.Close()
+
+	err = run(context.Background(), taken.Addr().String(), dir, t.TempDir())
+
+	if err == nil || !strings.Contains(err.Error(), "address already in use") {
+		t.Errorf("run on a taken port = %v, want an address-in-use error", err)
+	}
+}
+
+func TestRunShutsDownWhenContextIsCancelled(t *testing.T) {
+	dir := writeFixtures(t, nil)
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	if err := run(ctx, "127.0.0.1:0", dir, t.TempDir()); err != nil {
+		t.Errorf("run after cancel = %v, want clean shutdown", err)
 	}
 }

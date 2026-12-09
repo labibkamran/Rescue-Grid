@@ -12,6 +12,7 @@ import (
 	"flag"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -52,12 +53,16 @@ func run(ctx context.Context, addr, dataDir, webDir string) error {
 	mux.Handle("/api/", api.New(deps))
 	mux.Handle("/", http.FileServer(http.Dir(webDir)))
 	srv := &http.Server{
-		Addr: addr, Handler: mux,
+		Handler:           mux,
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, IdleTimeout: 60 * time.Second,
 	}
+	ln, err := net.Listen("tcp", addr)
+	if err != nil {
+		return err
+	}
 	errc := make(chan error, 1)
-	go func() { errc <- srv.ListenAndServe() }()
-	slog.Info("listening", "url", "http://"+addr)
+	go func() { errc <- srv.Serve(ln) }()
+	slog.Info("listening", "url", "http://"+ln.Addr().String())
 	select {
 	case err := <-errc:
 		return err
