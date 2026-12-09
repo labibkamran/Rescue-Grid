@@ -38,6 +38,7 @@ type GraphStats struct {
 func New(deps Deps) *Server {
 	s := &Server{deps: deps, stats: computeStats(deps), mux: http.NewServeMux()}
 	s.mux.HandleFunc("GET /api/graph/stats", s.handleGraphStats)
+	s.mux.HandleFunc("GET /api/facilities", s.handleFacilities)
 	return s
 }
 
@@ -47,6 +48,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleGraphStats(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, s.stats)
+}
+
+func (s *Server) handleFacilities(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, s.deps.Facilities)
 }
 
 func computeStats(d Deps) GraphStats {

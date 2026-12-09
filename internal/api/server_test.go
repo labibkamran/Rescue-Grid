@@ -66,3 +66,14 @@ func TestGraphStatsRejectsOtherMethods(t *testing.T) {
 		t.Errorf("POST /api/graph/stats = %d, want 405", rec.Code)
 	}
 }
+
+func TestFacilitiesListsHospitalsAndCamps(t *testing.T) {
+	s := api.New(testDeps(t))
+	var fs []facility.Facility
+
+	code := get(t, s, "/api/facilities", &fs)
+
+	if code != http.StatusOK || len(fs) != 1 || fs[0].Name != "Civil" || fs[0].Kind != facility.Hospital {
+		t.Errorf("GET /api/facilities = %d %+v, want 200 with Civil hospital", code, fs)
+	}
+}
