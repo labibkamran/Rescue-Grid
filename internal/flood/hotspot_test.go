@@ -4,6 +4,7 @@ package flood_test
 
 import (
 	"errors"
+	"os"
 	"strings"
 	"testing"
 
@@ -50,5 +51,19 @@ func TestReadHotspotsRejectsInvalidEntries(t *testing.T) {
 				t.Errorf("err = %v, want ErrInvalidHotspot", err)
 			}
 		})
+	}
+}
+
+func TestCommittedHotspotFileIsValid(t *testing.T) {
+	f, err := os.Open("../../data/hotspots.geojson")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+
+	hotspots, err := flood.ReadHotspots(f)
+
+	if err != nil || len(hotspots) != 97 {
+		t.Errorf("data/hotspots.geojson: %d hotspots, err %v; want 97 valid hotspots", len(hotspots), err)
 	}
 }
