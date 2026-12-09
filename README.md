@@ -11,7 +11,8 @@ a scripted storm or a replay of the 2020 and 2022 monsoons, and answers three qu
 3. Which boat or ambulance should take each call?
 
 Every core algorithm is written from scratch: binary heap, six sorting algorithms, BFS/DFS, Dijkstra, A*,
-Bellman-Ford, Floyd-Warshall, Johnson and a simplex solver. Third-party code only parses map data and draws the map.
+Bellman-Ford, Floyd-Warshall, Johnson, a two-phase simplex solver and Kruskal with union-find. Third-party code only
+parses map data (`paulmach/osm`) and draws the map (Leaflet).
 
 ## Requirements
 
@@ -38,7 +39,15 @@ Then start the server and open http://127.0.0.1:8080:
 go run ./cmd/server            # -tick 2s: wall time per simulated hour of rain
 ```
 
-http://127.0.0.1:8080/visualizer.html replays a Dijkstra or A* search step by step on the map, or both side by side.
+Three pages:
+
+- http://127.0.0.1:8080/ is the operations view: flooded roads, stranded areas, calls by urgency, ambulances and boats
+  on their trips, tracked routes and the supply-corridor layer, with controls for the rain source and dispatch method.
+- http://127.0.0.1:8080/visualizer.html replays a Dijkstra or A* search step by step, or both side by side.
+- http://127.0.0.1:8080/bench.html charts the last benchmark run against the theoretical bounds.
+
+Runs are reproducible: calls and fleet come from `-seed` (default 1), and the 2020 and 2022 replays read rain cached
+in `data/replay/`, so they work offline.
 
 ## API
 
@@ -83,6 +92,43 @@ go test -run '^$' -bench . ./internal/...
 `cmd/bench` times every algorithm over a range of sizes (median of 5 runs, garbage collected before each) and
 writes the theoretical bound, the ratio T(n) / g(n) and the measured log-log slope beside the expected one. The
 Karachi routing and re-routing cases need `data/graph.bin`. http://127.0.0.1:8080/bench.html charts the last run.
+
+The committed [bench/results.csv](bench/results.csv) (Intel i5-1145G7, Go 1.25.5, Linux) shows:
+
+| Algorithm | Bound | Expected slope | Measured slope |
+|---|---|---|---|
+| Merge, randomized quick, heap sort (10^3 to 10^6) | n log n | 1 | 1.07, 1.07, 1.11 |
+| Insertion, selection, bubble sort (10^3 to 8·10^3) | n^2 | 2 | 1.96, 1.98, 2.12 |
+| Fixed-pivot vs randomized quicksort, sorted input | n^2 vs n log n | 2 vs 1 | 1.99 vs 1.03 |
+| Floyd-Warshall (V' = 50 to 800) | V^3 | 3 | 2.67 |
+| Johnson (V' = 50 to 800, E' = 16 V') | V E log V | 2 | 2.07 |
+| Dijkstra, all vertices of growing Karachi subgraphs | (V + E) log V | 1 | 1.11 |
+| Re-routing 200 routes, 1 to 8 workers | 1 / workers | -1 | -0.79 (5.1x on 8) |
+
+Floyd-Warshall's slope is below 3 because fixed costs weigh more at small V'; its ratio to V^3 levels off (0.92 at
+400, 0.85 at 800). LP dispatch at the document's size (30 units, 60 calls, 20 facilities) takes 0.1 to 0.9 s
+depending on the instance, against about 30 µs for greedy.
+
+## Assumptions and limitations
+
+The project document's assumptions A1 to A5 apply. On top of them, choices made while building, each documented in
+the file that makes it:
+
+- Capacities, fleet size and seats, call rates, triage weights and the dispatch weights Alpha and Beta are
+  assumptions, not data.
+- Units start at hospitals and camps because the OSM extract has no reliable list of rescue depots.
+- Dispatch estimates travel times from the corridor matrix, which follows car rules; a reachability check per vehicle
+  keeps every chosen unit able to reach its call, but the estimate can still differ from the routed time.
+- When capacity makes the LP fractional, the largest share is fixed and the rest is solved again. Rounding can lose
+  optimality.
+- One scenario step is one simulated hour, matching the hourly rain, and a unit finishes at most one leg per step.
+- A* saves little time over Dijkstra on random city-wide queries (about 4%). Its admissible bound uses the fastest
+  road's speed, which makes the heuristic weak on city streets; on the visualizer's queries it still settles less than
+  half the vertices.
+
+Not built yet: the `POST /api/sim/start` and `/api/sim/stop` controls, the heap and simplex animations in the
+visualizer, an O(V^2) array Dijkstra for the head-to-head benchmark, and the per-scenario reports (calls served,
+response times, re-routes, LP against greedy gap) for the light storm and the two replays.
 
 ## Development
 
