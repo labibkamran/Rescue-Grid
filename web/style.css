@@ -101,3 +101,14 @@ button.quiet { border-color: transparent; color: var(--muted); }
   #map, #panel { height: auto; }
   #map { height: 60vh; }
 }
+.unit { display: grid; place-items: center; border-radius: 4px; border: 2px solid; background: #fff;
+  font: 700 10px/1 system-ui, sans-serif; box-sizing: border-box; }
+.unit.ambulance { border-color: #2b8a3e; color: #2b8a3e; }
+.unit.boat { border-color: #0b7285; color: #0b7285; }
+.unit.busy { color: #fff; }
+.unit.ambulance.busy { background: #2b8a3e; }
+.unit.boat.busy { background: #0b7285; }
+.unit.stuck { border-style: dashed; }
+.swatch.unit-badge { border-radius: 3px; border: 2px solid; box-sizing: border-box; }
+.swatch.ambulance { border-color: #2b8a3e; background: #2b8a3e; }
+.swatch.boat { border-color: #0b7285; background: #0b7285; }

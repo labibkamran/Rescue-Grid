@@ -1,7 +1,8 @@
 // Calls panel and markers: every waiting call is a dot coloured by urgency score, and the panel lists the most urgent
 // in triage order. A "call" event adds its dot at once; after each scenario step (a "flood" event) the list is
 // fetched again, because aging has raised every score. The sort selector re-sorts the same calls with another
-// algorithm and shows its runtime. Calls that leave the queue lose their dot on the next refresh.
+// algorithm and shows its runtime. A call a unit was sent to ("assignment" event) loses its dot at once; any other
+// call that leaves the queue loses it on the next refresh.
 import { getJSON } from "./api.js";
 
 const SHOWN = 12;
@@ -43,6 +44,11 @@ export function setupCalls(map, panel, events) {
 
   const refreshOrSay = () => refresh().catch((err) => say(err.message));
   events.addEventListener("call", (e) => show(JSON.parse(e.data)));
+  events.addEventListener("assignment", (e) => {
+    const { callId } = JSON.parse(e.data);
+    markers.get(callId)?.remove();
+    markers.delete(callId);
+  });
   events.addEventListener("flood", refreshOrSay);
   select.addEventListener("change", refreshOrSay);
   refreshOrSay();

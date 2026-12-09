@@ -68,6 +68,26 @@
       <p id="calls-status" class="hint" role="status"></p>
       <ol id="calls-list" class="calls"></ol>
     </section>
+    <section aria-labelledby="fleet-heading">
+      <h2 id="fleet-heading">Fleet and dispatch</h2>
+      <form id="dispatch-form" class="flood-form">
+        <label>Method
+          <select name="method">
+            <option value="lp">LP (simplex)</option>
+            <option value="greedy">Greedy nearest</option>
+          </select>
+        </label>
+        <button type="submit">Dispatch now</button>
+      </form>
+      <p id="dispatch-status" class="hint" role="status"></p>
+      <dl class="stats">
+        <dt>Units</dt><dd data-dispatch="fleet">—</dd>
+        <dt>Last round</dt><dd data-dispatch="sent">—</dd>
+        <dt>Objective</dt><dd data-dispatch="objective">—</dd>
+        <dt>Simplex pivots</dt><dd data-dispatch="pivots">—</dd>
+        <dt>Runtime</dt><dd data-dispatch="runtime">—</dd>
+      </dl>
+    </section>
     <section aria-labelledby="route-heading">
       <h2 id="route-heading">Route</h2>
       <fieldset class="algo">
@@ -111,6 +131,8 @@
         <li><span class="swatch line closed"></span>Flooded road, closed</li>
         <li><span class="swatch line stranded"></span>Cut off from every hospital</li>
         <li><span class="swatch urgent"></span>Call, by urgency (red highest)</li>
+        <li><span class="swatch unit-badge ambulance"></span>Ambulance (filled while busy)</li>
+        <li><span class="swatch unit-badge boat"></span>Boat (filled while busy)</li>
         <li><span class="swatch line tracked"></span>Tracked route</li>
       </ul>
     </section>
