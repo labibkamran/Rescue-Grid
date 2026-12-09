@@ -26,6 +26,7 @@ var algorithms = []algorithm{
 	{"merge", sorting.Merge[int], 100_000},
 	{"randomized quick", sorting.Quick[int], 100_000},
 	{"fixed-pivot quick", sorting.QuickFixedPivot[int], 2000},
+	{"heap", sorting.Heap[int], 100_000},
 }
 
 func inputs(n int) map[string][]int {
