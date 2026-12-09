@@ -1,0 +1,82 @@
+// Package api exposes the engine over HTTP with JSON bodies, using net/http's Go 1.22+ method and wildcard patterns
+// so no web framework is needed (project document, API). Handlers only translate between HTTP and the engine
+// packages; graph statistics that never change after load are computed once in New.
+package api
+
+import (
+	"encoding/json"
+	"log/slog"
+	"math"
+	"net/http"
+	"time"
+
+	"github.com/labibkamran/Rescue-Grid/internal/facility"
+	"github.com/labibkamran/Rescue-Grid/internal/graph"
+)
+
+type Deps struct {
+	Graph      *graph.Graph
+	Facilities []facility.Facility
+	LoadTime   time.Duration
+}
+
+type Server struct {
+	deps  Deps
+	stats GraphStats
+	mux   *http.ServeMux
+}
+
+type GraphStats struct {
+	Vertices   int        `json:"vertices"`
+	Edges      int        `json:"edges"`
+	Components int        `json:"components"`
+	Facilities int        `json:"facilities"`
+	LoadMs     float64    `json:"loadMs"`
+	BBox       [4]float64 `json:"bbox"`
+}
+
+func New(deps Deps) *Server {
+	s := &Server{deps: deps, stats: computeStats(deps), mux: http.NewServeMux()}
+	s.mux.HandleFunc("GET /api/graph/stats", s.handleGraphStats)
+	return s
+}
+
+func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	s.mux.ServeHTTP(w, r)
+}
+
+func (s *Server) handleGraphStats(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, s.stats)
+}
+
+func computeStats(d Deps) GraphStats {
+	g := d.Graph
+	return GraphStats{
+		Vertices:   g.NumVertices(),
+		Edges:      g.NumEdges(),
+		Components: len(g.Components().Size),
+		Facilities: len(d.Facilities),
+		LoadMs:     float64(d.LoadTime.Microseconds()) / 1000,
+		BBox:       boundingBox(g),
+	}
+}
+
+func boundingBox(g *graph.Graph) [4]float64 {
+	if g.NumVertices() == 0 {
+		return [4]float64{}
+	}
+	box := [4]float64{math.Inf(1), math.Inf(1), math.Inf(-1), math.Inf(-1)}
+	for v := range g.Lat {
+		box[0], box[1] = min(box[0], g.Lon[v]), min(box[1], g.Lat[v])
+		box[2], box[3] = max(box[2], g.Lon[v]), max(box[3], g.Lat[v])
+	}
+	return box
+}
+
+func writeJSON(w http.ResponseWriter, status int, body any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	if err := json.NewEncoder(w).Encode(body); err != nil {
+		slog.Warn("write json response", "err", err)
+	}
+}

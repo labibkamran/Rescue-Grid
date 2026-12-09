@@ -1,0 +1,68 @@
+// Tests for the HTTP API, run against an in-memory server built from a small hand-made graph.
+
+package api_test
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+	"time"
+
+	"github.com/labibkamran/Rescue-Grid/internal/api"
+	"github.com/labibkamran/Rescue-Grid/internal/facility"
+	"github.com/labibkamran/Rescue-Grid/internal/graph"
+)
+
+func testDeps(t *testing.T) api.Deps {
+	t.Helper()
+	vs := []graph.Vertex{{Lat: 24.85, Lon: 67.00}, {Lat: 24.86, Lon: 67.01}, {Lat: 24.90, Lon: 67.05}}
+	edges := []graph.Edge{
+		{From: 0, To: 1, LengthM: 1500, BaseTimeS: 90, Class: graph.Primary},
+		{From: 1, To: 0, LengthM: 1500, BaseTimeS: 90, Class: graph.Primary},
+		{From: 1, To: 2, LengthM: 6000, BaseTimeS: 600, Class: graph.Residential},
+	}
+	g, err := graph.Build(vs, edges)
+	if err != nil {
+		t.Fatalf("Build: %v", err)
+	}
+	fs := []facility.Facility{{ID: 0, Kind: facility.Hospital, Name: "Civil", Lat: 24.9, Lon: 67.05, Capacity: 50, Vertex: 2}}
+	return api.Deps{Graph: g, Facilities: fs, LoadTime: 1500 * time.Microsecond}
+}
+
+func get(t *testing.T, s http.Handler, url string, into any) int {
+	t.Helper()
+	rec := httptest.NewRecorder()
+	s.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, url, nil))
+	if into != nil && rec.Code == http.StatusOK {
+		if err := json.NewDecoder(rec.Body).Decode(into); err != nil {
+			t.Fatalf("decode %s: %v", url, err)
+		}
+	}
+	return rec.Code
+}
+
+func TestGraphStatsReportsSizeComponentsAndBBox(t *testing.T) {
+	s := api.New(testDeps(t))
+	var stats api.GraphStats
+
+	code := get(t, s, "/api/graph/stats", &stats)
+
+	want := api.GraphStats{
+		Vertices: 3, Edges: 3, Components: 1, Facilities: 1, LoadMs: 1.5, BBox: [4]float64{67.00, 24.85, 67.05, 24.90},
+	}
+	if code != http.StatusOK || stats != want {
+		t.Errorf("GET /api/graph/stats = %d %+v, want 200 %+v", code, stats, want)
+	}
+}
+
+func TestGraphStatsRejectsOtherMethods(t *testing.T) {
+	s := api.New(testDeps(t))
+	rec := httptest.NewRecorder()
+
+	s.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/graph/stats", nil))
+
+	if rec.Code != http.StatusMethodNotAllowed {
+		t.Errorf("POST /api/graph/stats = %d, want 405", rec.Code)
+	}
+}
