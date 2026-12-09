@@ -68,7 +68,7 @@ karachi-map/           the OSM extract
 | `internal/triage` | Call urgency score, max-priority queue, aging | `pq` |
 | `internal/lp` | Simplex solver (tableau, Bland's rule, two-phase) | stdlib only |
 | `internal/dispatch` | Build the LP from calls, units, facilities; decode assignments; greedy baselines | `lp`, `apsp`, `triage` |
-| `internal/sim` | Synthetic calls, unit movement, clock, replay driver | `route`, `dispatch`, `flood` |
+| `internal/sim` | Flood driver, scenario loop, tracked routes; later synthetic calls, unit movement, clock | `flood`, `reroute`; later `route`, `dispatch` |
 | `internal/api` | REST handlers, JSON types, SSE stream | all of the above |
 
 ## Tests
