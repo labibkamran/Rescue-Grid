@@ -47,6 +47,24 @@ func TestBuildGroupsEdgesBySource(t *testing.T) {
 	}
 }
 
+func TestBuildKeepsInputOrderWithinEachVertex(t *testing.T) {
+	edges := []graph.Edge{
+		{From: 1, To: 0, BaseTimeS: 9},
+		{From: 0, To: 2, BaseTimeS: 1},
+		{From: 0, To: 1, BaseTimeS: 2},
+		{From: 0, To: 2, BaseTimeS: 3},
+	}
+
+	g, err := graph.Build(vertices(3), edges)
+
+	if err != nil {
+		t.Fatalf("Build: %v", err)
+	}
+	if got := g.BaseTime[g.Offset[0]:g.Offset[1]]; !slices.Equal(got, []float32{1, 2, 3}) {
+		t.Errorf("edge times of vertex 0 = %v, want input order 1, 2, 3 including the parallel edge", got)
+	}
+}
+
 func TestBuildKeepsEdgeAttributesAlignedWithTargets(t *testing.T) {
 	edges := []graph.Edge{
 		{From: 1, To: 0, LengthM: 50, BaseTimeS: 5, Class: graph.Residential},

@@ -1,8 +1,9 @@
 // Package graph stores the road network in compressed sparse row (CSR) form: one offset array per vertex and flat
 // per-edge arrays, so a city of 200,000+ intersections fits in tens of megabytes, edge scans are cache friendly and
 // the garbage collector sees a handful of slices instead of millions of objects (project document, Data model).
-// Edges of vertex v are Offset[v] to Offset[v+1]-1. A Graph is never mutated after Build; flood state lives in a
-// separate overlay, so the graph is safe to share between goroutines.
+// Edges of vertex v are Offset[v] to Offset[v+1]-1, in the order they were given to Build (a stable counting sort),
+// so a caller can attach its own per-edge data by position. A Graph is never mutated after Build; flood state lives
+// in a separate overlay, so the graph is safe to share between goroutines.
 // The package imports only the standard library.
 package graph
 
