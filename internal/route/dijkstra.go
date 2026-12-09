@@ -22,6 +22,7 @@ type Tree struct {
 	Dist         []float64
 	parentVertex []int32
 	parentEdge   []int32
+	Reached      int32
 	Settled      int
 	Relaxed      int
 }
@@ -31,7 +32,7 @@ func BaseTime(g *graph.Graph) Weight {
 }
 
 func Dijkstra(g *graph.Graph, source, target int32, w Weight) *Tree {
-	return newSearcher(g, w, nil).run(source, target)
+	return newSearcher(g, w, nil).run(source, func(v int32) bool { return v == target })
 }
 
 type searcher struct {
@@ -46,13 +47,14 @@ func newSearcher(g *graph.Graph, w Weight, h func(v int32) float64) *searcher {
 	return &searcher{g: g, w: w, h: h, heap: pq.NewMinHeap(g.NumVertices()), tree: newTree(g.NumVertices())}
 }
 
-func (s *searcher) run(source, target int32) *Tree {
+func (s *searcher) run(source int32, isGoal func(v int32) bool) *Tree {
 	s.tree.Dist[source] = 0
 	s.heap.Push(source, s.heuristic(source))
 	for s.heap.Len() > 0 {
 		u, _ := s.heap.PopMin()
 		s.tree.Settled++
-		if u == target {
+		if isGoal(u) {
+			s.tree.Reached = u
 			break
 		}
 		for e := s.g.Offset[u]; e < s.g.Offset[u+1]; e++ {
@@ -86,7 +88,7 @@ func (s *searcher) heuristic(v int32) float64 {
 }
 
 func newTree(n int) *Tree {
-	t := &Tree{Dist: make([]float64, n), parentVertex: make([]int32, n), parentEdge: make([]int32, n)}
+	t := &Tree{Dist: make([]float64, n), parentVertex: make([]int32, n), parentEdge: make([]int32, n), Reached: -1}
 	for i := range t.Dist {
 		t.Dist[i], t.parentVertex[i], t.parentEdge[i] = math.Inf(1), -1, -1
 	}

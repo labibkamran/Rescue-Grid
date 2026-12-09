@@ -38,5 +38,5 @@ func (a *AStar) Search(source, target int32, w Weight) *Tree {
 	h := func(v int32) float64 {
 		return geo.HaversineM(geo.Point{Lat: a.g.Lat[v], Lon: a.g.Lon[v]}, goal) / a.maxSpeedMPerS * heuristicSafety
 	}
-	return newSearcher(a.g, w, h).run(source, target)
+	return newSearcher(a.g, w, h).run(source, func(v int32) bool { return v == target })
 }
