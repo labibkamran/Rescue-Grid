@@ -11,6 +11,7 @@ import (
 
 	"github.com/labibkamran/Rescue-Grid/internal/api"
 	"github.com/labibkamran/Rescue-Grid/internal/facility"
+	"github.com/labibkamran/Rescue-Grid/internal/flood"
 	"github.com/labibkamran/Rescue-Grid/internal/graph"
 )
 
@@ -27,7 +28,8 @@ func testDeps(t *testing.T) api.Deps {
 		t.Fatalf("Build: %v", err)
 	}
 	fs := []facility.Facility{{ID: 0, Kind: facility.Hospital, Name: "Civil", Lat: 24.9, Lon: 67.05, Capacity: 50, Vertex: 2}}
-	return api.Deps{Graph: g, Facilities: fs, LoadTime: 1500 * time.Microsecond}
+	store := flood.NewStore(flood.DrySnapshot(g.NumEdges(), time.Time{}))
+	return api.Deps{Graph: g, Facilities: fs, LoadTime: 1500 * time.Microsecond, Flood: store}
 }
 
 func get(t *testing.T, s http.Handler, url string, into any) int {

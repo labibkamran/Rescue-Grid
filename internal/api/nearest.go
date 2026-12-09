@@ -1,5 +1,5 @@
 // GET /api/route/nearest finds the facility of a kind (hospital or camp) with the shortest travel time from a point,
-// using route.Nearest, and returns it with the route. Several facilities can snap to one vertex; the first in
+// using route.Nearest on the current flood snapshot, and returns it with the route. Several facilities can snap to one vertex; the first in
 // facility order is reported.
 
 package api
@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"time"
 
 	"github.com/labibkamran/Rescue-Grid/internal/facility"
 	"github.com/labibkamran/Rescue-Grid/internal/route"
@@ -41,20 +40,24 @@ func (s *Server) handleNearest(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, fmt.Errorf("kind must be hospital or camp, got %q", kind))
 		return
 	}
+	q, weight, err := s.newSearch(r, "dijkstra")
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
 	isFacility := func(v int32) bool { _, ok := atVertex[v]; return ok }
-	start := time.Now()
-	tree := route.Nearest(s.deps.Graph, from, isFacility, route.BaseTime(s.deps.Graph))
-	if tree.Reached == -1 {
+	q.tree = route.Nearest(s.deps.Graph, from, isFacility, weight)
+	if q.tree.Reached == -1 {
 		writeError(w, http.StatusNotFound, errors.New("no facility of that kind is reachable"))
 		return
 	}
-	vertices, edges, ok := tree.PathTo(tree.Reached)
+	vertices, edges, ok := q.tree.PathTo(q.tree.Reached)
 	if !ok {
 		writeError(w, http.StatusInternalServerError, errors.New("reached facility has no path"))
 		return
 	}
 	writeJSON(w, http.StatusOK, NearestResponse{
-		Facility: s.deps.Facilities[atVertex[tree.Reached]],
-		Route:    s.routeResponse("dijkstra", tree, vertices, edges, time.Since(start)),
+		Facility: s.deps.Facilities[atVertex[q.tree.Reached]],
+		Route:    s.routeResponse(q, vertices, edges),
 	})
 }

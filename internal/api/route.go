@@ -1,6 +1,8 @@
-// Route endpoints. Query parameters are untrusted: coordinates must be finite and in range, algorithm names come
-// from an allowlist, and a point farther than maxSnapM from every road is rejected instead of being routed from a
-// distant vertex. Path geometry follows the graph's vertices, one straight segment per edge.
+// Route endpoints. Query parameters are untrusted: coordinates must be finite and in range, algorithm and vehicle
+// names come from allowlists, and a point farther than maxSnapM from every road is rejected instead of being routed
+// from a distant vertex. Each search reads the flood store once and routes on that one snapshot with the vehicle's
+// edge rule, so a flood update mid-search cannot mix versions; the response names the version it used. Path
+// geometry follows the graph's vertices, one straight segment per edge.
 
 package api
 
@@ -13,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/labibkamran/Rescue-Grid/internal/flood"
 	"github.com/labibkamran/Rescue-Grid/internal/geo"
 	"github.com/labibkamran/Rescue-Grid/internal/route"
 )
@@ -20,16 +23,36 @@ import (
 const maxSnapM = 1000
 
 type RouteResponse struct {
-	Algo             string   `json:"algo"`
-	TravelTimeSec    float64  `json:"travelTimeSec"`
-	LengthM          float64  `json:"lengthM"`
-	VerticesExpanded int      `json:"verticesExpanded"`
-	RuntimeMs        float64  `json:"runtimeMs"`
-	Path             Geometry `json:"path"`
+	Algo             string        `json:"algo"`
+	Vehicle          flood.Vehicle `json:"vehicle"`
+	FloodVersion     uint64        `json:"floodVersion"`
+	TravelTimeSec    float64       `json:"travelTimeSec"`
+	LengthM          float64       `json:"lengthM"`
+	VerticesExpanded int           `json:"verticesExpanded"`
+	RuntimeMs        float64       `json:"runtimeMs"`
+	Path             Geometry      `json:"path"`
 }
 
 type errorBody struct {
 	Error string `json:"error"`
+}
+
+type search struct {
+	algo    string
+	vehicle flood.Vehicle
+	flood   *flood.Snapshot
+	start   time.Time
+	tree    *route.Tree
+}
+
+func (s *Server) newSearch(r *http.Request, algo string) (search, route.Weight, error) {
+	vehicle, err := flood.ParseVehicle(r.URL.Query().Get("vehicle"))
+	if err != nil {
+		return search{}, nil, err
+	}
+	snap := s.deps.Flood.Load()
+	q := search{algo: algo, vehicle: vehicle, flood: snap, start: time.Now()}
+	return q, snap.VehicleWeight(s.deps.Graph, vehicle), nil
 }
 
 func (s *Server) handleRoute(w http.ResponseWriter, r *http.Request) {
@@ -38,31 +61,34 @@ func (s *Server) handleRoute(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, err)
 		return
 	}
-	algo := r.URL.Query().Get("algo")
-	start := time.Now()
-	var tree *route.Tree
-	switch algo {
-	case "", "astar":
-		algo, tree = "astar", s.astar.Search(from, to, route.BaseTime(s.deps.Graph))
-	case "dijkstra":
-		tree = route.Dijkstra(s.deps.Graph, from, to, route.BaseTime(s.deps.Graph))
-	default:
-		writeError(w, http.StatusBadRequest, fmt.Errorf("algo must be dijkstra or astar, got %q", algo))
+	q, weight, err := s.newSearch(r, r.URL.Query().Get("algo"))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err)
 		return
 	}
-	s.writeRoute(w, algo, tree, to, time.Since(start))
+	switch q.algo {
+	case "", "astar":
+		q.algo, q.tree = "astar", s.astar.Search(from, to, weight)
+	case "dijkstra":
+		q.tree = route.Dijkstra(s.deps.Graph, from, to, weight)
+	default:
+		writeError(w, http.StatusBadRequest, fmt.Errorf("algo must be dijkstra or astar, got %q", q.algo))
+		return
+	}
+	s.writeRoute(w, q, to)
 }
 
-func (s *Server) writeRoute(w http.ResponseWriter, algo string, tree *route.Tree, to int32, runtime time.Duration) {
-	vertices, edges, ok := tree.PathTo(to)
+func (s *Server) writeRoute(w http.ResponseWriter, q search, to int32) {
+	vertices, edges, ok := q.tree.PathTo(to)
 	if !ok {
 		writeError(w, http.StatusNotFound, errors.New("no open road connects these points"))
 		return
 	}
-	writeJSON(w, http.StatusOK, s.routeResponse(algo, tree, vertices, edges, runtime))
+	writeJSON(w, http.StatusOK, s.routeResponse(q, vertices, edges))
 }
 
-func (s *Server) routeResponse(algo string, tree *route.Tree, vertices, edges []int32, runtime time.Duration) RouteResponse {
+func (s *Server) routeResponse(q search, vertices, edges []int32) RouteResponse {
+	runtime := time.Since(q.start)
 	g := s.deps.Graph
 	lengthM := 0.0
 	for _, e := range edges {
@@ -73,10 +99,12 @@ func (s *Server) routeResponse(algo string, tree *route.Tree, vertices, edges []
 		line[i] = [2]float64{g.Lon[v], g.Lat[v]}
 	}
 	return RouteResponse{
-		Algo:             algo,
-		TravelTimeSec:    tree.Dist[vertices[len(vertices)-1]],
+		Algo:             q.algo,
+		Vehicle:          q.vehicle,
+		FloodVersion:     q.flood.Version,
+		TravelTimeSec:    q.tree.Dist[vertices[len(vertices)-1]],
 		LengthM:          lengthM,
-		VerticesExpanded: tree.Settled,
+		VerticesExpanded: q.tree.Settled,
 		RuntimeMs:        float64(runtime.Microseconds()) / 1000,
 		Path:             Geometry{Type: "LineString", Coordinates: line},
 	}

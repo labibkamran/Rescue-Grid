@@ -32,6 +32,26 @@ go run ./cmd/ingest
 This writes `data/graph.bin` (largest connected component: 204,570 vertices, 562,534 edges) and
 `data/facilities.json` (333 hospitals and relief camps). Both files are generated and not committed.
 
+Then start the server and open http://127.0.0.1:8080:
+
+```sh
+go run ./cmd/server
+```
+
+## API
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/graph/stats` | Vertex, edge, component and facility counts, load time, bounding box |
+| `GET /api/graph/roads` | Arterial roads as GeoJSON |
+| `GET /api/facilities` | Hospitals and relief camps |
+| `GET /api/route?from=lat,lon&to=lat,lon&algo=astar\|dijkstra&vehicle=car\|ambulance\|boat` | Fastest route on the current flood state |
+| `GET /api/route/nearest?from=lat,lon&kind=hospital\|camp&vehicle=...` | Route to the nearest reachable facility |
+| `GET /api/events` | Server-Sent Events stream of live updates |
+
+Routes report the flood version they were computed on. Ambulances avoid water from about 20 cm deep; boats cross
+closed roads at 3 m/s and are towed on the rest.
+
 ## Development
 
 ```sh

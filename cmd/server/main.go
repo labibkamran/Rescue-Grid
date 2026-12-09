@@ -23,6 +23,7 @@ import (
 
 	"github.com/labibkamran/Rescue-Grid/internal/api"
 	"github.com/labibkamran/Rescue-Grid/internal/facility"
+	"github.com/labibkamran/Rescue-Grid/internal/flood"
 	"github.com/labibkamran/Rescue-Grid/internal/geo"
 	"github.com/labibkamran/Rescue-Grid/internal/graph"
 )
@@ -96,7 +97,8 @@ func load(dataDir string) (api.Deps, error) {
 	loadTime := time.Since(start)
 	slog.Info("loaded", "vertices", g.NumVertices(), "edges", g.NumEdges(),
 		"facilities", len(snapped), "facilitiesOffGraph", dropped, "ms", loadTime.Milliseconds())
-	return api.Deps{Graph: g, Facilities: snapped, LoadTime: loadTime}, nil
+	store := flood.NewStore(flood.DrySnapshot(g.NumEdges(), time.Now()))
+	return api.Deps{Graph: g, Facilities: snapped, LoadTime: loadTime, Flood: store}, nil
 }
 
 func decodeGraph(path string) (*graph.Graph, error) {

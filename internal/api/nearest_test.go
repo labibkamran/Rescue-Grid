@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/labibkamran/Rescue-Grid/internal/api"
+	"github.com/labibkamran/Rescue-Grid/internal/flood"
 )
 
 func TestNearestHospitalRoute(t *testing.T) {
@@ -20,6 +21,16 @@ func TestNearestHospitalRoute(t *testing.T) {
 	}
 }
 
+func TestNearestHospitalCutOffByFlood(t *testing.T) {
+	s := api.New(floodedDeps(t, flood.Closed()))
+
+	code := get(t, s, "/api/route/nearest?from=24.85,67.00&kind=hospital", nil)
+
+	if code != http.StatusNotFound {
+		t.Errorf("status = %d, want 404 when the only road to the hospital is closed", code)
+	}
+}
+
 func TestNearestRejectsBadInput(t *testing.T) {
 	tests := []struct {
 		name, query string
@@ -28,6 +39,7 @@ func TestNearestRejectsBadInput(t *testing.T) {
 		{"unknown kind", "from=24.85,67.00&kind=mall", http.StatusBadRequest},
 		{"missing from", "kind=hospital", http.StatusBadRequest},
 		{"no camp exists", "from=24.85,67.00&kind=camp", http.StatusNotFound},
+		{"unknown vehicle", "from=24.85,67.00&kind=hospital&vehicle=truck", http.StatusBadRequest},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

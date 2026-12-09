@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/labibkamran/Rescue-Grid/internal/facility"
+	"github.com/labibkamran/Rescue-Grid/internal/flood"
 	"github.com/labibkamran/Rescue-Grid/internal/geo"
 	"github.com/labibkamran/Rescue-Grid/internal/graph"
 	"github.com/labibkamran/Rescue-Grid/internal/route"
@@ -20,6 +21,7 @@ type Deps struct {
 	Graph      *graph.Graph
 	Facilities []facility.Facility
 	LoadTime   time.Duration
+	Flood      *flood.Store
 }
 
 type Server struct {
