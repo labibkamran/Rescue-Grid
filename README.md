@@ -55,6 +55,7 @@ http://127.0.0.1:8080/visualizer.html replays a Dijkstra or A* search step by st
 | `POST /api/flood/mode` | Switch rain source: `{"mode":"storm","peakMMPerHour":40}`, `{"mode":"replay","replay":"2022"}` |
 | `GET /api/zones/stranded` | Roads no ambulance can reach from any hospital on the current flood state |
 | `GET /api/apsp?algo=johnson\|floyd` | Facility-to-facility travel times on the corridor graph, runtimes of both methods and whether they agree |
+| `GET /api/supply` | Supply corridors: minimum spanning tree of the relief camps over current two-way travel times, as GeoJSON |
 | `GET /api/calls?sort=merge\|quick\|heap\|insertion\|selection\|bubble` | Waiting calls in triage order, with the sort's runtime |
 | `POST /api/calls` | Add a call by hand: `{"lat":24.86,"lon":67.01,"people":3,"medical":true,"depthCM":40}` |
 | `POST /api/dispatch?method=lp\|greedy` | Run one dispatch round now and use that method for later steps; assignments, objective beside greedy's, simplex pivots, runtime |

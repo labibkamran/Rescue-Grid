@@ -78,6 +78,7 @@ func New(deps Deps) *Server {
 	s.mux.HandleFunc("POST /api/flood/mode", s.handleSetFloodMode)
 	s.mux.HandleFunc("GET /api/zones/stranded", s.handleStranded)
 	s.mux.HandleFunc("GET /api/apsp", s.handleAPSP)
+	s.mux.HandleFunc("GET /api/supply", s.handleSupply)
 	s.mux.HandleFunc("GET /api/calls", s.handleCalls)
 	s.mux.HandleFunc("POST /api/calls", s.handleAddCall)
 	s.mux.HandleFunc("POST /api/dispatch", s.handleDispatch)
