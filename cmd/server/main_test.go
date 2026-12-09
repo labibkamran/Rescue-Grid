@@ -45,6 +45,10 @@ func writeFixtures(t *testing.T, fs []facility.Facility) string {
 	if err := os.WriteFile(filepath.Join(dir, "hotspots.geojson"), []byte(hotspots), 0o600); err != nil {
 		t.Fatal(err)
 	}
+	weights := `{"medical":5,"depthPerM":3,"people":2,"waitPerMinute":0.1}`
+	if err := os.WriteFile(filepath.Join(dir, "triage.json"), []byte(weights), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	return dir
 }
 

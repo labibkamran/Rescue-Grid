@@ -1,9 +1,9 @@
 // Command server loads data/graph.bin and data/facilities.json (written by cmd/ingest), snaps each facility to its
-// nearest road vertex, loads the flood hotspots and replays, and serves the JSON API under /api/ and the Leaflet
-// frontend from web/. It listens on localhost by default because the engine is a single-laptop prototype, not a
-// public service (project document, Scope). Every connection phase but the response has a timeout (event streams
-// stay open), and SIGINT or SIGTERM shuts the server down gracefully: request contexts derive from the signal
-// context, so open event streams end too.
+// nearest road vertex, loads the flood hotspots, replays and triage weights, and serves the JSON API under /api/ and
+// the Leaflet frontend from web/. It listens on localhost by default because the engine is a single-laptop
+// prototype, not a public service (project document, Scope). Every connection phase but the response has a timeout
+// (event streams stay open), and SIGINT or SIGTERM shuts the server down gracefully: request contexts derive from
+// the signal context, so open event streams end too.
 //
 // The scenario loop advances the rain one simulated hour every -tick and streams flood and route changes to the
 // browser; tracked routes are also refreshed every routeRefresh, since a reopened road can shorten them. After each
@@ -147,7 +147,11 @@ func load(dataDir string, seed uint64) (api.Deps, error) {
 	if err != nil {
 		return api.Deps{}, err
 	}
-	queue := triage.NewQueue(triage.DefaultWeights())
+	weights, err := readFile(filepath.Join(dataDir, "triage.json"), triage.ReadWeights)
+	if err != nil {
+		return api.Deps{}, err
+	}
+	queue := triage.NewQueue(weights)
 	calls := sim.CallConfig{Seed: seed, DryPerHour: dryCallsPerHour, FloodPerHour: floodCallsPerHour}
 	engine := sim.NewEngine(sim.EngineConfig{
 		Driver: driver, Store: store,

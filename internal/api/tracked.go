@@ -1,8 +1,8 @@
 // Tracked routes are the active evacuation routes the scenario loop keeps valid as the flood changes (project
 // document, section 5). POST /api/routes starts tracking a route given by the same from, to and vehicle query
 // parameters as GET /api/route; GET lists them and DELETE stops one. After each scenario step PublishStep sends a
-// "flood" event with the new flood status and one "route" event per recomputed route, which is how the map redraws
-// without polling. maxTrackedRoutes bounds the work one client can queue for every step; the check is a soft cap
+// "flood" event with the new flood status, a "call" event per new call and one "route" event per recomputed route,
+// which is how the map redraws without polling. maxTrackedRoutes bounds the work one client can queue for every step; the check is a soft cap
 // (two racing requests can both pass it) because it guards load, not correctness.
 
 package api
@@ -17,6 +17,7 @@ import (
 	"github.com/labibkamran/Rescue-Grid/internal/flood"
 	"github.com/labibkamran/Rescue-Grid/internal/reroute"
 	"github.com/labibkamran/Rescue-Grid/internal/sim"
+	"github.com/labibkamran/Rescue-Grid/internal/triage"
 )
 
 const maxTrackedRoutes = 200
@@ -86,9 +87,18 @@ func (s *Server) PublishStep(result sim.StepResult) {
 	if err := s.Publish("flood", result.Flood); err != nil {
 		slog.Warn("publish flood event", "err", err)
 	}
+	for _, c := range result.NewCalls {
+		s.publishCall(c)
+	}
 	for _, r := range result.Rerouted {
 		if err := s.Publish("route", s.trackedRoute(r)); err != nil {
 			slog.Warn("publish route event", "route", r.ID, "err", err)
 		}
+	}
+}
+
+func (s *Server) publishCall(c triage.Call) {
+	if err := s.Publish("call", c); err != nil {
+		slog.Warn("publish call event", "call", c.ID, "err", err)
 	}
 }

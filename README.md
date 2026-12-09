@@ -52,10 +52,12 @@ go run ./cmd/server            # -tick 2s: wall time per simulated hour of rain
 | `POST /api/flood/mode` | Switch rain source: `{"mode":"storm","peakMMPerHour":40}`, `{"mode":"replay","replay":"2022"}` |
 | `GET /api/zones/stranded` | Roads no ambulance can reach from any hospital on the current flood state |
 | `GET /api/apsp?algo=johnson\|floyd` | Facility-to-facility travel times on the corridor graph, runtimes of both methods and whether they agree |
+| `GET /api/calls?sort=merge\|quick\|heap\|insertion\|selection\|bubble` | Waiting calls in triage order, with the sort's runtime |
+| `POST /api/calls` | Add a call by hand: `{"lat":24.86,"lon":67.01,"people":3,"medical":true,"depthCM":40}` |
 | `POST /api/routes?from=lat,lon&to=lat,lon&vehicle=...` | Track a route; the scenario loop keeps it valid as the flood changes |
 | `GET /api/routes` | Tracked routes |
 | `DELETE /api/routes/{id}` | Stop tracking a route |
-| `GET /api/events` | Server-Sent Events: `flood` after every simulated hour, `route` for each recomputed tracked route |
+| `GET /api/events` | Server-Sent Events: `flood` after every simulated hour, `call` for each new call, `route` for each recomputed tracked route |
 
 Routes report the flood version they were computed on. Ambulances avoid water from about 20 cm deep; boats cross
 closed roads at 3 m/s and are towed on the rest.

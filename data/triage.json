@@ -1,0 +1,6 @@
+{
+  "medical": 5,
+  "depthPerM": 3,
+  "people": 2,
+  "waitPerMinute": 0.1
+}

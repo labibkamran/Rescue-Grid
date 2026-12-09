@@ -133,9 +133,20 @@ func (s *Server) snapParam(r *http.Request, name string) (int32, error) {
 	if err != nil {
 		return 0, fmt.Errorf("%s: %w", name, err)
 	}
+	v, err := s.snapPoint(p)
+	if err != nil {
+		return 0, fmt.Errorf("%s: %w", name, err)
+	}
+	return v, nil
+}
+
+func (s *Server) snapPoint(p geo.Point) (int32, error) {
+	if !isFinite(p.Lat) || !isFinite(p.Lon) || math.Abs(p.Lat) > 90 || math.Abs(p.Lon) > 180 {
+		return 0, fmt.Errorf("want lat,lon in degrees, got %v,%v", p.Lat, p.Lon)
+	}
 	v, distM, found := s.index.Nearest(p)
 	if !found || distM > maxSnapM {
-		return 0, fmt.Errorf("%s: no road within %d m of %v,%v", name, maxSnapM, p.Lat, p.Lon)
+		return 0, fmt.Errorf("no road within %d m of %v,%v", maxSnapM, p.Lat, p.Lon)
 	}
 	return v, nil
 }
