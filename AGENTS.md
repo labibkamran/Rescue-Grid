@@ -64,6 +64,7 @@ karachi-map/           the OSM extract
 | `internal/route` | Dijkstra, A*, nearest-goal search, path reconstruction, step tracer | `graph`, `pq`, `geo` |
 | `internal/apsp` | Corridor graph, Floyd-Warshall, Bellman-Ford, Johnson | `graph`, `pq`, `route` |
 | `internal/flood` | Rain ingestion, hotspot rules, per-edge multiplier snapshots; hands `route` a `Weight` | `geo`, `graph`, `route` |
+| `internal/reroute` | Affected-route detection and the goroutine pool that recomputes them | `flood`, `graph`, `route` |
 | `internal/triage` | Call urgency score, max-priority queue, aging | `pq` |
 | `internal/lp` | Simplex solver (tableau, Bland's rule, two-phase) | stdlib only |
 | `internal/dispatch` | Build the LP from calls, units, facilities; decode assignments; greedy baselines | `lp`, `apsp`, `triage` |
