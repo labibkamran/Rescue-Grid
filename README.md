@@ -21,6 +21,17 @@ Bellman-Ford, Floyd-Warshall, Johnson and a simplex solver. Third-party code onl
 
 `karachi-map/planet_66.757,24.774_67.443,25.126.osm.pbf` is a BBBike OpenStreetMap extract of Karachi.
 
+## Usage
+
+Build the road graph and facility list once from the OSM extract (about 2 seconds):
+
+```sh
+go run ./cmd/ingest
+```
+
+This writes `data/graph.bin` (largest connected component: 204,570 vertices, 562,534 edges) and
+`data/facilities.json` (333 hospitals and relief camps). Both files are generated and not committed.
+
 ## Development
 
 ```sh
