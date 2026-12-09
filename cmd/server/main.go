@@ -14,7 +14,7 @@
 // at a 2022-sized flood; assumptions, see sim.CallGenerator) drawn from -seed, moves the fleet of ambulances and
 // boats (the project document's 30 units, split as an assumption) and runs a dispatch round on the waiting calls.
 //
-//	go run ./cmd/server [-addr 127.0.0.1:8080] [-data data] [-web web] [-tick 2s] [-seed 1]
+//	go run ./cmd/server [-addr 127.0.0.1:8080] [-data data] [-web web] [-bench bench/results.csv] [-tick 2s] [-seed 1]
 package main
 
 import (
@@ -60,6 +60,7 @@ const (
 
 type config struct {
 	addr, dataDir, webDir string
+	benchFile             string
 	tick                  time.Duration
 	seed                  uint64
 }
@@ -69,6 +70,7 @@ func main() {
 	flag.StringVar(&cfg.addr, "addr", "127.0.0.1:8080", "listen address")
 	flag.StringVar(&cfg.dataDir, "data", "data", "directory holding graph.bin, facilities.json and flood data")
 	flag.StringVar(&cfg.webDir, "web", "web", "directory holding the frontend")
+	flag.StringVar(&cfg.benchFile, "bench", filepath.Join("bench", "results.csv"), "benchmark results written by cmd/bench")
 	flag.DurationVar(&cfg.tick, "tick", 2*time.Second, "wall time per simulated hour of rain")
 	flag.Uint64Var(&cfg.seed, "seed", 1, "seed for synthetic calls, so runs are reproducible")
 	flag.Parse()
@@ -85,6 +87,7 @@ func run(ctx context.Context, cfg config) error {
 	if err != nil {
 		return err
 	}
+	deps.BenchFile = cfg.benchFile
 	server := api.New(deps)
 	mux := http.NewServeMux()
 	mux.Handle("/api/", server)

@@ -62,6 +62,7 @@ http://127.0.0.1:8080/visualizer.html replays a Dijkstra or A* search step by st
 | `POST /api/routes?from=lat,lon&to=lat,lon&vehicle=...` | Track a route; the scenario loop keeps it valid as the flood changes |
 | `GET /api/routes` | Tracked routes |
 | `DELETE /api/routes/{id}` | Stop tracking a route |
+| `GET /api/bench/latest` | The last `cmd/bench` run: machine description and one row per algorithm and size |
 | `GET /api/events` | Server-Sent Events: `flood` after every simulated hour, `call` for each new call, `assignment` for each unit sent, `unit_move` for each unit that moved or was sent, `route` for each recomputed tracked route |
 
 Routes report the flood version they were computed on. Ambulances avoid water from about 20 cm deep; boats cross

@@ -29,6 +29,7 @@ type Deps struct {
 	Corridor   *sim.CorridorKeeper
 	Triage     *triage.Queue
 	Fleet      *sim.Fleet
+	BenchFile  string
 }
 
 type Server struct {
@@ -81,6 +82,7 @@ func New(deps Deps) *Server {
 	s.mux.HandleFunc("POST /api/calls", s.handleAddCall)
 	s.mux.HandleFunc("POST /api/dispatch", s.handleDispatch)
 	s.mux.HandleFunc("GET /api/units", s.handleUnits)
+	s.mux.HandleFunc("GET /api/bench/latest", s.handleBench)
 	s.mux.HandleFunc("GET /api/routes", s.handleTrackedRoutes)
 	s.mux.HandleFunc("POST /api/routes", s.handleTrack)
 	s.mux.HandleFunc("DELETE /api/routes/{id}", s.handleUntrack)
