@@ -1,25 +1,31 @@
 // Flood panel and overlay: switches the rain source through /api/flood/mode and redraws flooded roads (orange slow,
-// red closed) whenever the server's event stream announces a new flood version. Responses can arrive out of order,
-// so a layer older than the one shown is ignored.
+// red closed) and stranded roads no ambulance can reach (grey, underneath) whenever the server's event stream
+// announces a new flood version. The canvas renderer paints in insertion order, so stranded roads are re-added first
+// to stay underneath. Responses can arrive out of order, so a layer older than the one shown is ignored.
 import { getJSON, sendJSON } from "./api.js";
 
 const FLOOD_STYLE = {
   slow: { color: "#f08c00", weight: 4, opacity: 0.9 },
   closed: { color: "#e03131", weight: 5, opacity: 0.95 },
+  stranded: { color: "#495057", weight: 3, opacity: 0.55 },
 };
 
 export function setupFlood(map, panel, events) {
   const form = panel.querySelector("#flood-form");
-  const layer = L.geoJSON(null, { interactive: false, style: (f) => FLOOD_STYLE[f.properties.state] }).addTo(map);
+  const style = (f) => FLOOD_STYLE[f.properties.state];
+  const strandedLayer = L.geoJSON(null, { interactive: false, style }).addTo(map);
+  const floodLayer = L.geoJSON(null, { interactive: false, style }).addTo(map);
   let shownVersion = -1;
 
   async function refreshLayer() {
-    const flood = await getJSON("/api/flood");
+    const [flood, stranded] = await Promise.all([getJSON("/api/flood"), getJSON("/api/zones/stranded")]);
     if (flood.version <= shownVersion) return;
     shownVersion = flood.version;
-    layer.clearLayers().addData(flood.roads);
+    strandedLayer.clearLayers().addData(stranded.roads);
+    floodLayer.clearLayers().addData(flood.roads);
     setText(panel, "slow", flood.slowRoads.toLocaleString());
     setText(panel, "closed", flood.closedRoads.toLocaleString());
+    setText(panel, "stranded", stranded.vertices.toLocaleString());
   }
 
   form.mode.addEventListener("change", () => showModeFields(form));

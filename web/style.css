@@ -52,6 +52,7 @@ h2 { font-size: 13px; margin: 24px 0 8px; color: var(--muted); font-weight: 600;
 .swatch.line { height: 4px; border-radius: 2px; }
 .swatch.slow { background: #f08c00; }
 .swatch.closed { background: #e03131; }
+.swatch.stranded { background: #868e96; }
 .swatch.tracked { background: repeating-linear-gradient(90deg, #5f3dc4 0 6px, transparent 6px 9px); }
 
 .vehicle { display: flex; justify-content: space-between; align-items: center; font-size: 14px; margin-bottom: 10px; }
