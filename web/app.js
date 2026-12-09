@@ -5,6 +5,7 @@
 import { getJSON } from "./api.js";
 import { setupFlood } from "./flood.js";
 import { setupRouting } from "./routing.js";
+import { setupTracking } from "./tracked.js";
 
 const KARACHI = [24.89, 67.07];
 const COLORS = { hospital: "#862e9c", camp: "#1864ab" };
@@ -75,5 +76,5 @@ async function main() {
 const panel = document.getElementById("panel");
 const events = new EventSource("/api/events");
 setupFlood(map, panel, events);
-setupRouting(map, panel);
+setupRouting(map, panel, setupTracking(map, panel, events));
 main();

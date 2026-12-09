@@ -59,9 +59,17 @@
         <label><input type="radio" name="algo" value="astar" checked> A*</label>
         <label><input type="radio" name="algo" value="dijkstra"> Dijkstra</label>
       </fieldset>
+      <label class="vehicle">Vehicle
+        <select name="vehicle">
+          <option value="car">Car</option>
+          <option value="ambulance">Ambulance</option>
+          <option value="boat">Boat</option>
+        </select>
+      </label>
       <div class="buttons">
         <button type="button" data-nearest="hospital">Nearest hospital</button>
         <button type="button" data-nearest="camp">Nearest camp</button>
+        <button type="button" id="route-track">Track route</button>
         <button type="button" id="route-clear" class="quiet">Clear</button>
       </div>
       <p id="route-status" class="hint">Click the map to set a start point.</p>
@@ -73,6 +81,11 @@
         <dt>Runtime</dt><dd data-route="runtime">—</dd>
       </dl>
     </section>
+    <section aria-labelledby="tracked-heading">
+      <h2 id="tracked-heading">Tracked routes</h2>
+      <p id="tracked-status" class="hint" role="status"></p>
+      <ul id="tracked-list" class="tracked"></ul>
+    </section>
     <section aria-labelledby="legend-heading">
       <h2 id="legend-heading">Legend</h2>
       <ul class="legend">
@@ -80,6 +93,7 @@
         <li><span class="swatch camp"></span>Relief camp</li>
         <li><span class="swatch line slow"></span>Flooded road, slow</li>
         <li><span class="swatch line closed"></span>Flooded road, closed</li>
+        <li><span class="swatch line tracked"></span>Tracked route</li>
       </ul>
     </section>
     <p id="status" role="status"></p>
