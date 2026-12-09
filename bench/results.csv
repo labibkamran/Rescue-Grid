@@ -1,0 +1,72 @@
+# cpu: 11th Gen Intel(R) Core(TM) i5-1145G7 @ 2.60GHz
+# cores: 8
+# ram: 32538308 kB
+# go: go1.25.5
+# os: linux/amd64
+# date: 2026-12-09T15:26:23Z
+algorithm,n,m,median_ns,theory,ratio,expected_slope,measured_slope
+sort/merge,1000,0,141016,n log n,14.15,1,1.068
+sort/merge,10000,0,1512330,n log n,11.38,1,1.068
+sort/merge,100000,0,18555321,n log n,11.17,1,1.068
+sort/merge,1000000,0,222552590,n log n,11.17,1,1.068
+sort/quick,1000,0,146241,n log n,14.67,1,1.065
+sort/quick,10000,0,1648677,n log n,12.41,1,1.065
+sort/quick,100000,0,19534610,n log n,11.76,1,1.065
+sort/quick,1000000,0,226876169,n log n,11.38,1,1.065
+sort/heap,1000,0,149520,n log n,15,1,1.11
+sort/heap,10000,0,1858852,n log n,13.99,1,1.11
+sort/heap,100000,0,23622497,n log n,14.22,1,1.11
+sort/heap,1000000,0,320855767,n log n,16.1,1,1.11
+sort/insertion,1000,0,896243,n^2,0.8962,2,1.964
+sort/insertion,2000,0,3276254,n^2,0.8191,2,1.964
+sort/insertion,4000,0,13122918,n^2,0.8202,2,1.964
+sort/insertion,8000,0,52779568,n^2,0.8247,2,1.964
+sort/selection,1000,0,1844492,n^2,1.844,2,1.982
+sort/selection,2000,0,7201254,n^2,1.8,2,1.982
+sort/selection,4000,0,28674638,n^2,1.792,2,1.982
+sort/selection,8000,0,113476925,n^2,1.773,2,1.982
+sort/bubble,1000,0,2005866,n^2,2.006,2,2.123
+sort/bubble,2000,0,8235347,n^2,2.059,2,2.123
+sort/bubble,4000,0,35839011,n^2,2.24,2,2.123
+sort/bubble,8000,0,165726195,n^2,2.589,2,2.123
+sort/quick-fixed-pivot-sorted,1000,0,1591614,n^2,1.592,2,1.993
+sort/quick-fixed-pivot-sorted,2000,0,6247496,n^2,1.562,2,1.993
+sort/quick-fixed-pivot-sorted,4000,0,25203173,n^2,1.575,2,1.993
+sort/quick-fixed-pivot-sorted,8000,0,99847132,n^2,1.56,2,1.993
+sort/quick-randomized-sorted,1000,0,90279,n log n,9.059,1,1.026
+sort/quick-randomized-sorted,2000,0,195538,n log n,8.916,1,1.026
+sort/quick-randomized-sorted,4000,0,370278,n log n,7.736,1,1.026
+sort/quick-randomized-sorted,8000,0,780889,n log n,7.528,1,1.026
+heap/push-pop-all,1000,0,164943,n log n,16.55,1,1.198
+heap/push-pop-all,10000,0,2192554,n log n,16.5,1,1.198
+heap/push-pop-all,100000,0,31182900,n log n,18.77,1,1.198
+heap/push-pop-all,1000000,0,671026089,n log n,33.67,1,1.198
+apsp/floyd-warshall,50,800,266578,V^3,2.133,3,2.665
+apsp/floyd-warshall,100,1600,1481902,V^3,1.482,3,2.665
+apsp/floyd-warshall,200,3200,9051114,V^3,1.131,3,2.665
+apsp/floyd-warshall,400,6400,58688020,V^3,0.917,3,2.665
+apsp/floyd-warshall,800,12800,434545839,V^3,0.8487,3,2.665
+apsp/johnson,50,800,804062,V E log V,3.562,2,2.066
+apsp/johnson,100,1600,3262277,V E log V,3.069,2,2.066
+apsp/johnson,200,3200,13698631,V E log V,2.8,2,2.066
+apsp/johnson,400,6400,56798005,V E log V,2.567,2,2.066
+apsp/johnson,800,12800,247963470,V E log V,2.511,2,2.066
+dispatch/lp,5,0,188913,measured,,,4.506
+dispatch/lp,10,0,1320217,measured,,,4.506
+dispatch/lp,20,0,21607142,measured,,,4.506
+dispatch/lp,30,0,880079274,measured,,,4.506
+dispatch/greedy,5,0,9956,measured,,,0.6209
+dispatch/greedy,10,0,15058,measured,,,0.6209
+dispatch/greedy,20,0,26019,measured,,,0.6209
+dispatch/greedy,30,0,28629,measured,,,0.6209
+dijkstra/karachi-all-vertices,12500,32516,2636324,(V + E) log V,4.303,1,1.11
+dijkstra/karachi-all-vertices,25000,66292,5548520,(V + E) log V,4.16,1,1.11
+dijkstra/karachi-all-vertices,50000,133441,11966701,(V + E) log V,4.179,1,1.11
+dijkstra/karachi-all-vertices,100000,270988,26133479,(V + E) log V,4.241,1,1.11
+dijkstra/karachi-all-vertices,204516,562459,58278958,(V + E) log V,4.307,1,1.11
+dijkstra/karachi-50-queries,204570,562534,1542486320,measured,,,
+astar/karachi-50-queries,204570,562534,1487971141,measured,,,
+reroute/karachi-200-routes,1,0,6293210095,1 / workers,6.293e+09,-1,-0.7943
+reroute/karachi-200-routes,2,0,3227371658,1 / workers,6.455e+09,-1,-0.7943
+reroute/karachi-200-routes,4,0,1783631505,1 / workers,7.135e+09,-1,-0.7943
+reroute/karachi-200-routes,8,0,1223644204,1 / workers,9.789e+09,-1,-0.7943
