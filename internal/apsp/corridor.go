@@ -7,17 +7,23 @@
 // the document's target of about 1,000 or below. Required vertices (facilities, depots) are always kept.
 //
 // BuildCorridor links each corridor vertex to its nearest `neighbours` other corridor vertices by travel time, using
-// route.Nearest with a goal test that counts corridor vertices as they settle; each edge weight is an exact road
-// travel time. Corridor distances are therefore never shorter than road distances, and equal them whenever a
-// shortest road path passes through corridor vertices that are near neighbours of each other. Measured on Karachi's
-// 298 junctions with 16 neighbours: corridor/road time has median 1.010 and 95th percentile 1.14, and building the
-// corridor takes about 0.9 s (one bounded Dijkstra per vertex).
+// route.Nearest with a goal test that counts corridor vertices as they settle, and does the same on the reversed road
+// graph for the nearest vertices leading to it. Without the reverse pass an outlying cluster (Keamari and Manora
+// across the harbour) links out but nobody links in, and 8 facilities could never be reached. Each edge weight is an
+// exact road travel time, so corridor distances are never shorter than road distances, and equal them whenever a
+// shortest road path passes through corridor vertices that are near neighbours of each other. The searches are
+// independent, so they run on one goroutine per CPU and merge in vertex order, which keeps the edge list (and so
+// every result) the same from run to run (A4). Measured on Karachi's 298 junctions with 16 neighbours: corridor/road
+// time has median 1.004 and 95th percentile 1.11, and building the corridor takes about 0.46 s on 8 cores (two
+// bounded Dijkstra searches per vertex).
 
 package apsp
 
 import (
 	"fmt"
 	"math"
+	"runtime"
+	"sync"
 
 	"github.com/labibkamran/Rescue-Grid/internal/graph"
 	"github.com/labibkamran/Rescue-Grid/internal/route"
@@ -84,17 +90,30 @@ func BuildCorridor(g *graph.Graph, vertices []int32, w route.Weight, neighbours 
 		}
 		index[v] = int32(i)
 	}
+	reversed, original, err := reverseWithOrigin(g)
+	if err != nil {
+		return nil, err
+	}
+	reversedWeight := func(e int32) float64 { return w(original[e]) }
+	out, in := make([][]Edge, len(vertices)), make([][]Edge, len(vertices))
+	parallel(len(vertices), func(i int) {
+		out[i] = nearestCorridor(g, vertices[i], index, w, neighbours)
+		in[i] = nearestCorridor(reversed, vertices[i], index, reversedWeight, neighbours)
+	})
 	var edges []Edge
-	for i, source := range vertices {
-		var found []int32
-		tree := route.Nearest(g, source, func(v int32) bool {
-			if j, ok := index[v]; ok && v != source {
-				found = append(found, j)
-			}
-			return len(found) >= neighbours
-		}, w)
-		for _, j := range found {
-			edges = append(edges, Edge{From: int32(i), To: j, Weight: tree.Dist[vertices[j]]})
+	linked := make(map[[2]int32]bool)
+	add := func(e Edge) {
+		if pair := [2]int32{e.From, e.To}; !linked[pair] {
+			linked[pair] = true
+			edges = append(edges, e)
+		}
+	}
+	for i := range vertices {
+		for _, link := range out[i] {
+			add(Edge{From: int32(i), To: link.To, Weight: link.Weight})
+		}
+		for _, link := range in[i] {
+			add(Edge{From: link.To, To: int32(i), Weight: link.Weight})
 		}
 	}
 	d, err := NewDigraph(len(vertices), edges)
@@ -102,4 +121,59 @@ func BuildCorridor(g *graph.Graph, vertices []int32, w route.Weight, neighbours 
 		return nil, err
 	}
 	return &Corridor{Vertices: vertices, Graph: d}, nil
+}
+
+func parallel(n int, job func(i int)) {
+	next := make(chan int)
+	var wg sync.WaitGroup
+	for range runtime.GOMAXPROCS(0) {
+		wg.Go(func() {
+			for i := range next {
+				job(i)
+			}
+		})
+	}
+	for i := range n {
+		next <- i
+	}
+	close(next)
+	wg.Wait()
+}
+
+func nearestCorridor(g *graph.Graph, source int32, index map[int32]int32, w route.Weight, k int) []Edge {
+	var settled []int32
+	tree := route.Nearest(g, source, func(v int32) bool {
+		if _, ok := index[v]; ok && v != source {
+			settled = append(settled, v)
+		}
+		return len(settled) >= k
+	}, w)
+	links := make([]Edge, len(settled))
+	for i, v := range settled {
+		links[i] = Edge{To: index[v], Weight: tree.Dist[v]}
+	}
+	return links
+}
+
+func reverseWithOrigin(g *graph.Graph) (*graph.Graph, []int32, error) {
+	n := g.NumVertices()
+	edges := make([]graph.Edge, 0, g.NumEdges())
+	for u := range int32(n) {
+		for e := g.Offset[u]; e < g.Offset[u+1]; e++ {
+			edges = append(edges, graph.Edge{From: g.Target[e], To: u})
+		}
+	}
+	reversed, err := graph.Build(make([]graph.Vertex, n), edges)
+	if err != nil {
+		return nil, nil, err
+	}
+	original := make([]int32, len(edges))
+	next := append([]int32(nil), reversed.Offset[:n]...)
+	for u := range int32(n) {
+		for e := g.Offset[u]; e < g.Offset[u+1]; e++ {
+			original[next[g.Target[e]]] = e
+			next[g.Target[e]]++
+		}
+	}
+	return reversed, original, nil
 }

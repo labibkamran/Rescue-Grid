@@ -65,9 +65,24 @@ func TestCorridorDistancesEqualRoadDistancesOnALine(t *testing.T) {
 	}
 	m, err := apsp.FloydWarshall(c.Graph)
 
-	if err != nil || m.At(0, 3) != 8*60 || m.At(3, 1) != 6*60 || c.Graph.NumEdges() != 8 {
-		t.Errorf("err %v, dist(0->8) %v, dist(8->2) %v, %d edges; want 480 s, 360 s and 2 edges per vertex",
+	if err != nil || m.At(0, 3) != 8*60 || m.At(3, 1) != 6*60 || c.Graph.NumEdges() != 10 {
+		t.Errorf("err %v, dist(0->8) %v, dist(8->2) %v, %d edges; want 480 s, 360 s and 10 links (8 outgoing plus 5->0 and 2->8 from the reverse pass)",
 			err, m.At(0, 3), m.At(3, 1), c.Graph.NumEdges())
+	}
+}
+
+func TestCorridorReachesAnOutlyingVertex(t *testing.T) {
+	g := line(t, 12, graph.Residential)
+	vertices := []int32{0, 1, 2, 11}
+
+	c, err := apsp.BuildCorridor(g, vertices, route.BaseTime(g), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, err := apsp.FloydWarshall(c.Graph)
+
+	if err != nil || m.At(0, 3) != 11*60 {
+		t.Errorf("dist(0 -> 11) = %v (err %v), want 660 s: vertex 11 is nobody's near neighbour but must stay reachable", m.At(0, 3), err)
 	}
 }
 
