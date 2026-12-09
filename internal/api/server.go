@@ -11,7 +11,9 @@ import (
 	"time"
 
 	"github.com/labibkamran/Rescue-Grid/internal/facility"
+	"github.com/labibkamran/Rescue-Grid/internal/geo"
 	"github.com/labibkamran/Rescue-Grid/internal/graph"
+	"github.com/labibkamran/Rescue-Grid/internal/route"
 )
 
 type Deps struct {
@@ -24,6 +26,8 @@ type Server struct {
 	deps  Deps
 	stats GraphStats
 	roads FeatureCollection
+	index *geo.Index
+	astar *route.AStar
 	mux   *http.ServeMux
 }
 
@@ -37,10 +41,18 @@ type GraphStats struct {
 }
 
 func New(deps Deps) *Server {
-	s := &Server{deps: deps, stats: computeStats(deps), roads: arterialRoads(deps.Graph), mux: http.NewServeMux()}
+	s := &Server{
+		deps:  deps,
+		stats: computeStats(deps),
+		roads: arterialRoads(deps.Graph),
+		index: geo.NewIndex(deps.Graph.Lat, deps.Graph.Lon),
+		astar: route.NewAStar(deps.Graph),
+		mux:   http.NewServeMux(),
+	}
 	s.mux.HandleFunc("GET /api/graph/stats", s.handleGraphStats)
 	s.mux.HandleFunc("GET /api/facilities", s.handleFacilities)
 	s.mux.HandleFunc("GET /api/graph/roads", s.handleRoads)
+	s.mux.HandleFunc("GET /api/route", s.handleRoute)
 	return s
 }
 
