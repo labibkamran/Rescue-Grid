@@ -29,6 +29,8 @@ type Server struct {
 	index *geo.Index
 	astar *route.AStar
 	mux   *http.ServeMux
+
+	facilityAt map[facility.Kind]map[int32]int
 }
 
 type GraphStats struct {
@@ -48,11 +50,14 @@ func New(deps Deps) *Server {
 		index: geo.NewIndex(deps.Graph.Lat, deps.Graph.Lon),
 		astar: route.NewAStar(deps.Graph),
 		mux:   http.NewServeMux(),
+
+		facilityAt: facilitiesByVertex(deps.Facilities),
 	}
 	s.mux.HandleFunc("GET /api/graph/stats", s.handleGraphStats)
 	s.mux.HandleFunc("GET /api/facilities", s.handleFacilities)
 	s.mux.HandleFunc("GET /api/graph/roads", s.handleRoads)
 	s.mux.HandleFunc("GET /api/route", s.handleRoute)
+	s.mux.HandleFunc("GET /api/route/nearest", s.handleNearest)
 	return s
 }
 
