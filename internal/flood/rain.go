@@ -1,6 +1,7 @@
 // RainSeries is hourly precipitation at a few grid points over the city, as returned by the Open-Meteo forecast and
 // historical weather APIs (one JSON object for one location, an array for several). Every point must share the same
-// hourly time axis; times are read in the response's own UTC offset. A null value is a missing hour and counts as
+// hourly time axis, and a location without hourly data (such as an error body) is rejected; times are read in the
+// response's own UTC offset. A null value is a missing hour and counts as
 // 0 mm, the conservative choice for a flood model; negative or non-finite values are rejected. Trailing sums the
 // last few hours per point, the quantity hotspot thresholds are written in.
 
@@ -64,6 +65,9 @@ func ReadOpenMeteo(r io.Reader) (*RainSeries, error) {
 }
 
 func (s *RainSeries) add(loc openMeteoLocation) error {
+	if len(loc.Hourly.Time) == 0 {
+		return fmt.Errorf("%w: no hourly data", ErrInvalidRain)
+	}
 	times, err := parseTimes(loc.Hourly.Time, time.FixedZone("", loc.UTCOffsetSeconds))
 	if err != nil {
 		return err

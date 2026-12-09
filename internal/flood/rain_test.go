@@ -80,6 +80,7 @@ func TestReadOpenMeteoRejectsBadData(t *testing.T) {
 		name, json string
 	}{
 		{"empty array", `[]`},
+		{"error body without hourly data", `{"error":true,"reason":"Parameter mismatch"}`},
 		{"negative rain", loc(`["2022-07-24T14:00"]`, `[-1]`)},
 		{"bad time", loc(`["24 July"]`, `[1]`)},
 		{"length mismatch", loc(`["2022-07-24T14:00","2022-07-24T15:00"]`, `[1]`)},
