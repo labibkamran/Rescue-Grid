@@ -4,6 +4,7 @@ package sim_test
 
 import (
 	"context"
+	"errors"
 	"math"
 	"testing"
 
@@ -26,19 +27,19 @@ func newKeeper(t *testing.T) (*sim.CorridorKeeper, *graph.Graph) {
 	return sim.NewCorridorKeeper(g, []int32{0, 2, 3}, 2), g
 }
 
-func TestRebuildComputesTheCorridorMatrix(t *testing.T) {
+func TestRefreshComputesTheCorridorMatrix(t *testing.T) {
 	k, g := newKeeper(t)
 	dry := flood.DrySnapshot(g.NumEdges(), t0)
 	dry.Version = 4
 
-	state, err := k.Rebuild(dry)
+	state, err := k.Refresh(dry)
 
 	if err != nil || k.Current() != state || state.FloodVersion != 4 || state.Matrix.At(0, 2) != 180 {
 		t.Errorf("= %v, state %+v; want version 4 with 180 s from vertex 0 to vertex 3", err, state)
 	}
 }
 
-func TestRebuildFollowsClosedRoads(t *testing.T) {
+func TestRefreshFollowsClosedRoads(t *testing.T) {
 	k, g := newKeeper(t)
 	snap := flood.DrySnapshot(g.NumEdges(), t0)
 	for e := g.Offset[1]; e < g.Offset[2]; e++ {
@@ -47,11 +48,33 @@ func TestRebuildFollowsClosedRoads(t *testing.T) {
 		}
 	}
 
-	state, err := k.Rebuild(snap)
+	state, err := k.Refresh(snap)
 
 	if err != nil || !math.IsInf(state.Matrix.At(0, 1), 1) || state.Matrix.At(1, 0) != 120 {
 		t.Errorf("= %v; dist(0->2) %v, dist(2->0) %v; want 0->2 cut by the closed road 1->2, 2->0 open",
 			err, state.Matrix.At(0, 1), state.Matrix.At(1, 0))
+	}
+}
+
+func TestRefreshSkipsRebuildWhenRoadsAreUnchanged(t *testing.T) {
+	k, g := newKeeper(t)
+	first, errFirst := k.Refresh(flood.DrySnapshot(g.NumEdges(), t0))
+	sameRoads := flood.DrySnapshot(g.NumEdges(), t0)
+	sameRoads.Version = 2
+	slower := flood.DrySnapshot(g.NumEdges(), t0)
+	slower.Version, slower.Multiplier[0] = 3, 2
+
+	relabelled, errSame := k.Refresh(sameRoads)
+	rebuilt, errSlower := k.Refresh(slower)
+
+	if err := errors.Join(errFirst, errSame, errSlower); err != nil {
+		t.Fatal(err)
+	}
+	if relabelled.Corridor != first.Corridor || relabelled.FloodVersion != 2 {
+		t.Errorf("unchanged roads gave a new corridor or version %d, want the same corridor relabelled 2", relabelled.FloodVersion)
+	}
+	if rebuilt.Corridor == first.Corridor || rebuilt.FloodVersion != 3 {
+		t.Errorf("slower road kept the old corridor or version %d, want a rebuild at version 3", rebuilt.FloodVersion)
 	}
 }
 

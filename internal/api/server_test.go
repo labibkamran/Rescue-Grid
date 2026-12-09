@@ -41,7 +41,7 @@ func testDeps(t *testing.T) api.Deps {
 		Driver: driver, Store: store, Planner: reroute.NewPlanner(g, reroute.Options{Workers: 1, Refresh: time.Hour}),
 	})
 	corridor := sim.NewCorridorKeeper(g, []int32{0, 2}, 4)
-	if _, err := corridor.Rebuild(store.Load()); err != nil {
+	if _, err := corridor.Refresh(store.Load()); err != nil {
 		t.Fatal(err)
 	}
 	return api.Deps{

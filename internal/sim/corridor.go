@@ -5,12 +5,15 @@
 // pointer; like Engine.Run it checks the context before each wait, because select picks at random when a snapshot
 // and the cancellation are both ready. Johnson is the default solver because the corridor graph is sparse (E' about
 // 16 V'), which is also the project document's fallback when Floyd-Warshall is too slow. Corridor weights follow car
-// rules on the snapshot.
+// rules on the snapshot. A snapshot whose multipliers equal the last built one (every dry hour, for instance) only
+// relabels the current state with the new flood version: a rebuild costs a core for about a second on Karachi, and
+// the scenario steps every two seconds.
 
 package sim
 
 import (
 	"context"
+	"slices"
 	"sync/atomic"
 	"time"
 
@@ -24,6 +27,7 @@ type CorridorState struct {
 	Corridor     *apsp.Corridor
 	Matrix       *apsp.Matrix
 	BuildTime    time.Duration
+	multipliers  []float32
 }
 
 type CorridorKeeper struct {
@@ -54,7 +58,13 @@ func (k *CorridorKeeper) Update(snap *flood.Snapshot) {
 	}
 }
 
-func (k *CorridorKeeper) Rebuild(snap *flood.Snapshot) (*CorridorState, error) {
+func (k *CorridorKeeper) Refresh(snap *flood.Snapshot) (*CorridorState, error) {
+	if last := k.Current(); last != nil && slices.Equal(last.multipliers, snap.Multiplier) {
+		same := *last
+		same.FloodVersion = snap.Version
+		k.current.Store(&same)
+		return &same, nil
+	}
 	start := time.Now()
 	c, err := apsp.BuildCorridor(k.g, k.vertices, snap.Weight(k.g), k.neighbours)
 	if err != nil {
@@ -64,7 +74,9 @@ func (k *CorridorKeeper) Rebuild(snap *flood.Snapshot) (*CorridorState, error) {
 	if err != nil {
 		return nil, err
 	}
-	state := &CorridorState{FloodVersion: snap.Version, Corridor: c, Matrix: m, BuildTime: time.Since(start)}
+	state := &CorridorState{
+		FloodVersion: snap.Version, Corridor: c, Matrix: m, BuildTime: time.Since(start), multipliers: snap.Multiplier,
+	}
 	k.current.Store(state)
 	return state, nil
 }
@@ -75,7 +87,7 @@ func (k *CorridorKeeper) Run(ctx context.Context, onError func(error)) {
 		case <-ctx.Done():
 			return
 		case snap := <-k.pending:
-			if _, err := k.Rebuild(snap); err != nil {
+			if _, err := k.Refresh(snap); err != nil {
 				onError(err)
 			}
 		}
