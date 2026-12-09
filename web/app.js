@@ -3,6 +3,7 @@
 // to every panel; the browser reconnects it on its own after a dropped connection. Facility names come from
 // OpenStreetMap, so they are inserted with textContent and never parsed as HTML.
 import { getJSON } from "./api.js";
+import { setupCalls } from "./calls.js";
 import { setupFlood } from "./flood.js";
 import { setupRouting } from "./routing.js";
 import { setupTracking } from "./tracked.js";
@@ -76,5 +77,6 @@ async function main() {
 const panel = document.getElementById("panel");
 const events = new EventSource("/api/events");
 setupFlood(map, panel, events);
+setupCalls(map, panel, events);
 setupRouting(map, panel, setupTracking(map, panel, events));
 main();

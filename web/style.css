@@ -53,6 +53,12 @@ h2 { font-size: 13px; margin: 24px 0 8px; color: var(--muted); font-weight: 600;
 .swatch.slow { background: #f08c00; }
 .swatch.closed { background: #e03131; }
 .swatch.stranded { background: #868e96; }
+.swatch.urgent { background: linear-gradient(90deg, #f59f00, #e8590c, #c92a2a); }
+
+.calls { padding: 0; margin: 0; list-style: none; font-size: 13px; }
+.calls li { display: grid; grid-template-columns: 10px 1fr auto; align-items: center; gap: 8px; margin-bottom: 4px; }
+.calls .dot { width: 10px; height: 10px; border-radius: 50%; }
+.calls .score { font-variant-numeric: tabular-nums; color: var(--muted); }
 .swatch.tracked { background: repeating-linear-gradient(90deg, #5f3dc4 0 6px, transparent 6px 9px); }
 
 .vehicle { display: flex; justify-content: space-between; align-items: center; font-size: 14px; margin-bottom: 10px; }

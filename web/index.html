@@ -53,6 +53,21 @@
         <dt>Stranded intersections</dt><dd data-flood="stranded">—</dd>
       </dl>
     </section>
+    <section aria-labelledby="calls-heading">
+      <h2 id="calls-heading">Calls</h2>
+      <label class="vehicle">Sort with
+        <select name="sort">
+          <option value="merge">Merge sort</option>
+          <option value="quick">Randomized quicksort</option>
+          <option value="heap">Heap sort</option>
+          <option value="insertion">Insertion sort</option>
+          <option value="selection">Selection sort</option>
+          <option value="bubble">Bubble sort</option>
+        </select>
+      </label>
+      <p id="calls-status" class="hint" role="status"></p>
+      <ol id="calls-list" class="calls"></ol>
+    </section>
     <section aria-labelledby="route-heading">
       <h2 id="route-heading">Route</h2>
       <fieldset class="algo">
@@ -95,6 +110,7 @@
         <li><span class="swatch line slow"></span>Flooded road, slow</li>
         <li><span class="swatch line closed"></span>Flooded road, closed</li>
         <li><span class="swatch line stranded"></span>Cut off from every hospital</li>
+        <li><span class="swatch urgent"></span>Call, by urgency (red highest)</li>
         <li><span class="swatch line tracked"></span>Tracked route</li>
       </ul>
     </section>
