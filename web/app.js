@@ -1,9 +1,11 @@
-// Operations view: loads graph statistics and facilities from the API and draws them on a Leaflet map. Facility
-// names come from OpenStreetMap, so they are inserted with textContent and never parsed as HTML.
+// Operations view: loads graph statistics, the engine's arterial road edges and facilities from the API and draws
+// them on a Leaflet map. Facility names come from OpenStreetMap, so they are inserted with textContent and never
+// parsed as HTML.
 "use strict";
 
 const KARACHI = [24.89, 67.07];
 const COLORS = { hospital: "#c92a2a", camp: "#1864ab" };
+const ROAD_WEIGHT = { motorway: 3, trunk: 3, primary: 2, secondary: 1.5 };
 
 const map = L.map("map", { preferCanvas: true }).setView(KARACHI, 11);
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -52,10 +54,21 @@ function showFacilities(facilities) {
   }
 }
 
+function roadLayer(roads) {
+  return L.geoJSON(roads, {
+    interactive: false,
+    style: (feature) => ({ color: "#3b5bdb", opacity: 0.55, weight: ROAD_WEIGHT[feature.properties.class] }),
+  });
+}
+
 async function main() {
   try {
-    const [stats, facilities] = await Promise.all([getJSON("/api/graph/stats"), getJSON("/api/facilities")]);
+    const [stats, roads, facilities] = await Promise.all([
+      getJSON("/api/graph/stats"), getJSON("/api/graph/roads"), getJSON("/api/facilities"),
+    ]);
     showStats(stats);
+    const arterials = roadLayer(roads).addTo(map);
+    L.control.layers(null, { "Engine arterial roads": arterials }, { collapsed: false }).addTo(map);
     showFacilities(facilities);
   } catch (err) {
     document.getElementById("status").textContent = `Could not load data: ${err.message}`;
