@@ -5,6 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Rescue-Grid · Karachi flood dispatch</title>
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <link rel="stylesheet" href="style.css">
@@ -26,6 +27,27 @@
         <dt>Load time</dt><dd data-stat="loadMs">…</dd>
       </dl>
     </section>
+    <section aria-labelledby="route-heading">
+      <h2 id="route-heading">Route</h2>
+      <fieldset class="algo">
+        <legend class="visually-hidden">Algorithm</legend>
+        <label><input type="radio" name="algo" value="astar" checked> A*</label>
+        <label><input type="radio" name="algo" value="dijkstra"> Dijkstra</label>
+      </fieldset>
+      <div class="buttons">
+        <button type="button" data-nearest="hospital">Nearest hospital</button>
+        <button type="button" data-nearest="camp">Nearest camp</button>
+        <button type="button" id="route-clear" class="quiet">Clear</button>
+      </div>
+      <p id="route-status" class="hint">Click the map to set a start point.</p>
+      <dl class="stats">
+        <dt>Facility</dt><dd data-route="facility">—</dd>
+        <dt>Travel time</dt><dd data-route="time">—</dd>
+        <dt>Distance</dt><dd data-route="length">—</dd>
+        <dt>Vertices expanded</dt><dd data-route="expanded">—</dd>
+        <dt>Runtime</dt><dd data-route="runtime">—</dd>
+      </dl>
+    </section>
     <section aria-labelledby="legend-heading">
       <h2 id="legend-heading">Legend</h2>
       <ul class="legend">
@@ -37,6 +59,6 @@
   </aside>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
           integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script src="app.js"></script>
+  <script type="module" src="app.js"></script>
 </body>
 </html>

@@ -1,7 +1,8 @@
 // Operations view: loads graph statistics, the engine's arterial road edges and facilities from the API and draws
-// them on a Leaflet map. Facility names come from OpenStreetMap, so they are inserted with textContent and never
-// parsed as HTML.
-"use strict";
+// them on a Leaflet map, then wires up the route panel. Facility names come from OpenStreetMap, so they are inserted
+// with textContent and never parsed as HTML.
+import { getJSON } from "./api.js";
+import { setupRouting } from "./routing.js";
 
 const KARACHI = [24.89, 67.07];
 const COLORS = { hospital: "#c92a2a", camp: "#1864ab" };
@@ -12,12 +13,6 @@ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   maxZoom: 19,
   attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
 }).addTo(map);
-
-async function getJSON(path) {
-  const res = await fetch(path);
-  if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
-  return res.json();
-}
 
 function showStats(stats) {
   const format = {
@@ -50,7 +45,7 @@ function showFacilities(facilities) {
       weight: 1,
       fillColor: COLORS[f.kind],
       fillOpacity: 0.9,
-    }).bindPopup(facilityPopup(f)).addTo(map);
+    }).bindTooltip(facilityPopup(f)).addTo(map);
   }
 }
 
@@ -75,4 +70,5 @@ async function main() {
   }
 }
 
+setupRouting(map, document.getElementById("panel"));
 main();
