@@ -1,8 +1,8 @@
 // Tracked routes are the active evacuation routes the scenario loop keeps valid as the flood changes (project
 // document, section 5). POST /api/routes starts tracking a route given by the same from, to and vehicle query
 // parameters as GET /api/route; GET lists them and DELETE stops one. After each scenario step PublishStep sends a
-// "flood" event with the new flood status, a "call" event per new call and one "route" event per recomputed route,
-// which is how the map redraws without polling. maxTrackedRoutes bounds the work one client can queue for every step; the check is a soft cap
+// "flood" event with the new flood status, a "call" event per new call, the fleet's "unit_move" and "assignment"
+// events (see dispatch.go) and one "route" event per recomputed route, which is how the map redraws without polling. maxTrackedRoutes bounds the work one client can queue for every step; the check is a soft cap
 // (two racing requests can both pass it) because it guards load, not correctness.
 
 package api
@@ -89,6 +89,12 @@ func (s *Server) PublishStep(result sim.StepResult) {
 	}
 	for _, c := range result.NewCalls {
 		s.publishCall(c)
+	}
+	for _, u := range result.Moved {
+		s.publishUnit(u)
+	}
+	if result.Round != nil {
+		s.publishRound(*result.Round)
 	}
 	for _, r := range result.Rerouted {
 		if err := s.Publish("route", s.trackedRoute(r)); err != nil {

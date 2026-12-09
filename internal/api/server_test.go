@@ -54,7 +54,7 @@ func testDeps(t *testing.T) api.Deps {
 	})
 	return api.Deps{
 		Graph: g, Facilities: fs, LoadTime: 1500 * time.Microsecond, Flood: store, Driver: driver, Engine: engine,
-		Corridor: corridor, Triage: queue,
+		Corridor: corridor, Triage: queue, Fleet: fleet,
 	}
 }
 

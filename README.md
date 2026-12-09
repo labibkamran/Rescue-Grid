@@ -54,13 +54,19 @@ go run ./cmd/server            # -tick 2s: wall time per simulated hour of rain
 | `GET /api/apsp?algo=johnson\|floyd` | Facility-to-facility travel times on the corridor graph, runtimes of both methods and whether they agree |
 | `GET /api/calls?sort=merge\|quick\|heap\|insertion\|selection\|bubble` | Waiting calls in triage order, with the sort's runtime |
 | `POST /api/calls` | Add a call by hand: `{"lat":24.86,"lon":67.01,"people":3,"medical":true,"depthCM":40}` |
+| `POST /api/dispatch?method=lp\|greedy` | Run one dispatch round now and use that method for later steps; assignments, objective beside greedy's, simplex pivots, runtime |
+| `GET /api/units` | Ambulances and boats with position, status and the rest of their current route |
 | `POST /api/routes?from=lat,lon&to=lat,lon&vehicle=...` | Track a route; the scenario loop keeps it valid as the flood changes |
 | `GET /api/routes` | Tracked routes |
 | `DELETE /api/routes/{id}` | Stop tracking a route |
-| `GET /api/events` | Server-Sent Events: `flood` after every simulated hour, `call` for each new call, `route` for each recomputed tracked route |
+| `GET /api/events` | Server-Sent Events: `flood` after every simulated hour, `call` for each new call, `assignment` for each unit sent, `unit_move` for each unit that moved or was sent, `route` for each recomputed tracked route |
 
 Routes report the flood version they were computed on. Ambulances avoid water from about 20 cm deep; boats cross
 closed roads at 3 m/s and are towed on the rest.
+
+The fleet is synthetic (assumption A4): 20 ambulances seating 6, stationed at hospitals, and 10 boats seating 10, at
+relief camps. Every simulated hour each busy unit moves one leg, then a dispatch round takes the 60 most urgent calls;
+medical calls go to hospitals, the rest to relief camps, and calls left unserved keep waiting.
 
 ## Development
 

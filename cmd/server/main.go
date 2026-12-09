@@ -173,7 +173,7 @@ func load(dataDir string, seed uint64) (api.Deps, error) {
 		"corridorVertices", len(corridor), "ms", loadTime.Milliseconds())
 	return api.Deps{
 		Graph: g, Facilities: snapped, LoadTime: loadTime, Flood: store, Driver: driver, Engine: engine,
-		Corridor: keeper, Triage: queue,
+		Corridor: keeper, Triage: queue, Fleet: fleet,
 	}, nil
 }
 
