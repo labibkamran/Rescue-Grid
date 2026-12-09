@@ -67,6 +67,7 @@ karachi-map/           the OSM extract
 | `internal/reroute` | Affected-route detection and the goroutine pool that recomputes them | `flood`, `graph`, `route` |
 | `internal/triage` | Call urgency score, max-priority queue, aging | `pq` |
 | `internal/lp` | Simplex solver (tableau, Bland's rule, two-phase) | stdlib only |
+| `internal/mst` | Kruskal minimum spanning forest on a union-find (stretch goal: supply corridors between camps) | `sorting` |
 | `internal/dispatch` | Build the LP from calls, units, facilities; decode assignments; greedy baselines | `lp`, `sorting`, `triage` |
 | `internal/sim` | Flood driver, scenario loop, tracked routes, corridor matrix upkeep, synthetic calls, fleet, dispatch rounds, unit movement | `flood`, `reroute`, `apsp`, `dispatch`, `facility`, `triage` |
 | `internal/api` | REST handlers, JSON types, SSE stream | all of the above |
