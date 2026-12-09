@@ -23,6 +23,7 @@ type Deps struct {
 type Server struct {
 	deps  Deps
 	stats GraphStats
+	roads FeatureCollection
 	mux   *http.ServeMux
 }
 
@@ -36,9 +37,10 @@ type GraphStats struct {
 }
 
 func New(deps Deps) *Server {
-	s := &Server{deps: deps, stats: computeStats(deps), mux: http.NewServeMux()}
+	s := &Server{deps: deps, stats: computeStats(deps), roads: arterialRoads(deps.Graph), mux: http.NewServeMux()}
 	s.mux.HandleFunc("GET /api/graph/stats", s.handleGraphStats)
 	s.mux.HandleFunc("GET /api/facilities", s.handleFacilities)
+	s.mux.HandleFunc("GET /api/graph/roads", s.handleRoads)
 	return s
 }
 
