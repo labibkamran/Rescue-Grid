@@ -42,12 +42,16 @@ func NewModel(g *graph.Graph, grid []geo.Point, hotspots []Hotspot) *Model {
 		lat[i], lon[i] = h.Point.Lat, h.Point.Lon
 	}
 	hotIndex := geo.NewIndex(lat, lon)
+	maxRadiusM := 0.0
+	for _, h := range hotspots {
+		maxRadiusM = max(maxRadiusM, h.RadiusM)
+	}
 	for u := range int32(g.NumVertices()) {
 		for e := g.Offset[u]; e < g.Offset[u+1]; e++ {
 			v := g.Target[e]
 			mid := geo.Point{Lat: (g.Lat[u] + g.Lat[v]) / 2, Lon: (g.Lon[u] + g.Lon[v]) / 2}
 			m.edgePoint[e] = nearestGridPoint(grid, mid)
-			m.edgeHot[e] = m.hotspotFor(hotIndex, mid)
+			m.edgeHot[e] = m.hotspotFor(hotIndex, mid, maxRadiusM)
 		}
 	}
 	return m
@@ -97,8 +101,8 @@ func wetFactor(rain float64) float32 {
 	return float32(1 + (wetMaxFactor-1)*min(rain, wetFullMM)/wetFullMM)
 }
 
-func (m *Model) hotspotFor(idx *geo.Index, mid geo.Point) int32 {
-	h, distM, found := idx.Nearest(mid)
+func (m *Model) hotspotFor(idx *geo.Index, mid geo.Point, maxRadiusM float64) int32 {
+	h, distM, found := idx.NearestWithin(mid, maxRadiusM)
 	if !found || distM > m.hotspots[h].RadiusM {
 		return noHotspot
 	}

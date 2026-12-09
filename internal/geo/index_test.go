@@ -39,6 +39,26 @@ func TestNearestMatchesBruteForce(t *testing.T) {
 	}
 }
 
+func TestNearestWithinMatchesBruteForceUnderTheLimit(t *testing.T) {
+	rng := rand.New(rand.NewPCG(3, 4))
+	lat, lon := make([]float64, 100), make([]float64, 100)
+	for i := range lat {
+		lat[i], lon[i] = 24.78+rng.Float64()*0.34, 66.85+rng.Float64()*0.5
+	}
+	idx := geo.NewIndex(lat, lon)
+	const limitM = 1500
+
+	for range 2000 {
+		p := geo.Point{Lat: 24.78 + rng.Float64()*0.34, Lon: 66.85 + rng.Float64()*0.5}
+		gotID, gotD, found := idx.NearestWithin(p, limitM)
+		wantID, wantD := bruteNearest(lat, lon, p)
+
+		if found != (wantD <= limitM) || (found && gotID != wantID) {
+			t.Fatalf("NearestWithin(%v) = %d at %.0f m (found=%v), brute force %d at %.0f m", p, gotID, gotD, found, wantID, wantD)
+		}
+	}
+}
+
 func TestNearestFindsDistantPointOutsideSearchStart(t *testing.T) {
 	idx := geo.NewIndex([]float64{25.1}, []float64{67.3})
 

@@ -3,7 +3,9 @@
 // keeps going only while an unscanned ring could still hold something closer, i.e. while (ring-1) * smallest cell
 // side < d. With road vertices spread over the city, a query touches a handful of cells instead of all 200,000
 // points. The search also stops once a ring encloses every occupied cell, so an empty or distant query ends quickly.
-// The stop rule assumes cells are small relative to Earth's curvature, which holds for a city extract.
+// NearestWithin also stops at the first ring beyond a distance limit; for sparse points (97 flood hotspots) it is
+// what keeps a query from scanning out to the far edge of the city. The stop rule assumes cells are small relative
+// to Earth's curvature, which holds for a city extract.
 
 package geo
 
@@ -39,16 +41,20 @@ func NewIndex(lat, lon []float64) *Index {
 }
 
 func (idx *Index) Nearest(p Point) (id int32, distM float64, found bool) {
+	return idx.NearestWithin(p, math.Inf(1))
+}
+
+func (idx *Index) NearestWithin(p Point, maxDistM float64) (id int32, distM float64, found bool) {
 	center := cellOf(p)
 	id, distM = -1, math.Inf(1)
 	lastRing := idx.ringsToCover(center)
 	for ring := int32(0); ring <= lastRing; ring++ {
-		if found && float64(ring-1)*minCellSideM > distM {
+		if float64(ring-1)*minCellSideM > min(distM, maxDistM) {
 			break
 		}
 		for _, c := range ringCells(center, ring) {
 			for _, i := range idx.cells[c] {
-				if d := HaversineM(p, Point{Lat: idx.lat[i], Lon: idx.lon[i]}); d < distM {
+				if d := HaversineM(p, Point{Lat: idx.lat[i], Lon: idx.lon[i]}); d < distM && d <= maxDistM {
 					id, distM, found = i, d, true
 				}
 			}
