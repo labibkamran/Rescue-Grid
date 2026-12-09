@@ -38,6 +38,8 @@ Then start the server and open http://127.0.0.1:8080:
 go run ./cmd/server            # -tick 2s: wall time per simulated hour of rain
 ```
 
+http://127.0.0.1:8080/visualizer.html replays a Dijkstra or A* search step by step on the map, or both side by side.
+
 ## API
 
 | Endpoint | Purpose |

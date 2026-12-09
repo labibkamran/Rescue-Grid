@@ -112,3 +112,11 @@ button.quiet { border-color: transparent; color: var(--muted); }
 .swatch.unit-badge { border-radius: 3px; border: 2px solid; box-sizing: border-box; }
 .swatch.ambulance { border-color: #2b8a3e; background: #2b8a3e; }
 .swatch.boat { border-color: #0b7285; background: #0b7285; }
+.viz-maps { display: grid; grid-template-columns: 1fr; height: 100vh; }
+.viz-maps.split { grid-template-columns: 1fr 1fr; gap: 2px; background: var(--line); }
+.viz-map { height: 100vh; }
+.viz-map[hidden] { display: none; }
+.swatch.settled { background: #1971c2; }
+.swatch.frontier { background: #fab005; }
+.swatch.found { background: #2f9e44; }
+.counter-title { font-size: 13px; font-weight: 600; margin: 12px 0 6px; }

@@ -1,0 +1,83 @@
+<!doctype html>
+<!-- Algorithm visualizer: replays a Dijkstra or A* search on the real streets, or both side by side. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rescue-Grid · search visualizer</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="viz-maps" aria-label="Search replay maps">
+    <div id="map-a" class="viz-map" aria-label="First search"></div>
+    <div id="map-b" class="viz-map" aria-label="Second search" hidden></div>
+  </main>
+  <aside id="panel">
+    <header>
+      <h1>Search visualizer</h1>
+      <p class="subtitle"><a href="index.html">Back to operations</a></p>
+    </header>
+    <section aria-labelledby="query-heading">
+      <h2 id="query-heading">Query</h2>
+      <form id="viz-form" class="flood-form">
+        <label>Algorithm
+          <select name="algo">
+            <option value="astar">A*</option>
+            <option value="dijkstra">Dijkstra</option>
+            <option value="split">Dijkstra and A* side by side</option>
+          </select>
+        </label>
+        <label>Vehicle
+          <select name="vehicle">
+            <option value="car">Car</option>
+            <option value="ambulance">Ambulance</option>
+            <option value="boat">Boat</option>
+          </select>
+        </label>
+        <label>Steps recorded
+          <select name="maxSteps">
+            <option value="20000">20,000</option>
+            <option value="100000">100,000</option>
+            <option value="200000">200,000</option>
+          </select>
+        </label>
+      </form>
+      <p id="viz-status" class="hint" role="status">Click the map to set a start point, then a destination.</p>
+    </section>
+    <section aria-labelledby="player-heading">
+      <h2 id="player-heading">Player</h2>
+      <div class="buttons">
+        <button type="button" id="viz-play">Play</button>
+        <button type="button" id="viz-step">Step</button>
+        <button type="button" id="viz-reset" class="quiet">Restart</button>
+      </div>
+      <label class="vehicle">Speed
+        <select id="viz-speed">
+          <option value="1">1 step per frame</option>
+          <option value="10" selected>10 steps per frame</option>
+          <option value="100">100 steps per frame</option>
+          <option value="1000">1,000 steps per frame</option>
+        </select>
+      </label>
+    </section>
+    <section aria-labelledby="counters-heading">
+      <h2 id="counters-heading">Counters</h2>
+      <div id="viz-counters"></div>
+    </section>
+    <section aria-labelledby="viz-legend-heading">
+      <h2 id="viz-legend-heading">Legend</h2>
+      <ul class="legend">
+        <li><span class="swatch settled"></span>Settled (extracted from the heap)</li>
+        <li><span class="swatch frontier"></span>Frontier (in the heap)</li>
+        <li><span class="swatch line found"></span>Shortest path</li>
+      </ul>
+    </section>
+  </aside>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script type="module" src="visualizer.js"></script>
+</body>
+</html>
