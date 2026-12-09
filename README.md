@@ -47,6 +47,7 @@ go run ./cmd/server            # -tick 2s: wall time per simulated hour of rain
 | `GET /api/facilities` | Hospitals and relief camps |
 | `GET /api/route?from=lat,lon&to=lat,lon&algo=astar\|dijkstra&vehicle=car\|ambulance\|boat` | Fastest route on the current flood state |
 | `GET /api/route/nearest?from=lat,lon&kind=hospital\|camp&vehicle=...` | Route to the nearest reachable facility |
+| `GET /api/route/trace?from=...&to=...&algo=...&vehicle=...&maxSteps=20000` | The search as ordered extract and improve events with heap key and size, for the visualizer |
 | `GET /api/flood` | Flooded roads (slow and closed) as GeoJSON, with the flood version |
 | `GET /api/flood/mode` | Rain source (dry, storm, replay, live), current hour and available replays |
 | `POST /api/flood/mode` | Switch rain source: `{"mode":"storm","peakMMPerHour":40}`, `{"mode":"replay","replay":"2022"}` |
