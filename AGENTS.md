@@ -62,7 +62,7 @@ karachi-map/           the OSM extract
 | `internal/facility` | Hospitals and relief camps: selection from OSM places, JSON file, snapping to vertices | `osmload`, `geo` |
 | `internal/pq` | Own binary min-heap with DecreaseKey, own max-heap | stdlib only |
 | `internal/sorting` | Bubble, insertion, selection, merge, randomized quick, heap sort | stdlib only |
-| `internal/route` | Dijkstra, A*, nearest-goal search, path reconstruction, step tracer | `graph`, `pq`, `geo` |
+| `internal/route` | Dijkstra (binary heap and O(V^2) array), A*, nearest-goal search, path reconstruction, step tracer | `graph`, `pq`, `geo` |
 | `internal/apsp` | Corridor graph, Floyd-Warshall, Bellman-Ford, Johnson | `graph`, `pq`, `route` |
 | `internal/flood` | Rain ingestion, hotspot rules, per-edge multiplier snapshots; hands `route` a `Weight` | `geo`, `graph`, `route` |
 | `internal/reroute` | Affected-route detection and the goroutine pool that recomputes them | `flood`, `graph`, `route` |
