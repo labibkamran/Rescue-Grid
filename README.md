@@ -36,7 +36,7 @@ This writes `data/graph.bin` (largest connected component: 204,570 vertices, 562
 Then start the server and open http://127.0.0.1:8080:
 
 ```sh
-go run ./cmd/server            # -tick 2s: wall time per simulated hour of rain
+go run ./cmd/server            # -tick 2s: wall time per simulated hour of rain (the page can pause or change it)
 ```
 
 Three pages:
