@@ -13,6 +13,7 @@ const GROUPS = [
   ["All pairs: Floyd-Warshall vs Johnson", ["apsp/floyd-warshall", "apsp/johnson"]],
   ["Dispatch: LP vs greedy (n = units)", ["dispatch/lp", "dispatch/greedy"]],
   ["Dijkstra on growing Karachi subgraphs", ["dijkstra/karachi-all-vertices"]],
+  ["Dijkstra: binary heap vs O(V^2) array", ["dijkstra-heap/karachi-small", "dijkstra-array/karachi-small"]],
   ["Re-routing 200 routes (n = workers)", ["reroute/karachi-200-routes"]],
   ["Point to point: 50 Karachi queries", ["dijkstra/karachi-50-queries", "astar/karachi-50-queries"]],
 ];

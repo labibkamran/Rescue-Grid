@@ -3,8 +3,8 @@
 // sorted input, the Week 4 worst case. The all-pairs methods run on random digraphs with 16 edges per vertex, the
 // corridor graph's density, at V' = 50 to 800. Dispatch runs LP and greedy at 5 to 30 units with twice as many calls
 // and 20 facilities. On Karachi: single-source Dijkstra on growing breadth-first balls of the road graph around the
-// city centre, A* against Dijkstra on 50 fixed random queries of the whole graph, and re-routing 200 routes with 1,
-// 2, 4 and 8 worker goroutines.
+// city centre, the heap against the O(V^2) array version on balls of 2,000 to 16,000 vertices, A* against Dijkstra
+// on 50 fixed random queries of the whole graph, and re-routing 200 routes with 1, 2, 4 and 8 worker goroutines.
 
 package main
 
@@ -36,6 +36,7 @@ import (
 var (
 	nLogN     = theory{"n log n", 1, func(n, _ float64) float64 { return n * math.Log2(n) }}
 	nSquared  = theory{"n^2", 2, func(n, _ float64) float64 { return n * n }}
+	vSquared  = theory{"V^2 + E", 2, func(n, m float64) float64 { return n*n + m }}
 	vCubed    = theory{"V^3", 3, func(n, _ float64) float64 { return n * n * n }}
 	vELogV    = theory{"V E log V", 2, func(n, m float64) float64 { return n * m * math.Log2(n) }}
 	graphLogV = theory{"(V + E) log V", 1, func(n, m float64) float64 { return (n + m) * math.Log2(n) }}
@@ -56,11 +57,12 @@ func suite(dataDir string) ([]benchCase, error) {
 	if err != nil {
 		return nil, err
 	}
-	sss, err := sssCase(g)
+	sss, err := sssCases(g)
 	if err != nil {
 		return nil, err
 	}
-	return append(cases, sss, pointToPointCase(g, "dijkstra"), pointToPointCase(g, "astar"), rerouteCase(g)), nil
+	cases = append(cases, sss...)
+	return append(cases, pointToPointCase(g, "dijkstra"), pointToPointCase(g, "astar"), rerouteCase(g)), nil
 }
 
 func sizes(ns ...int) []size {
@@ -208,11 +210,38 @@ type rootedGraph struct {
 	root int32
 }
 
-func sssCase(g *graph.Graph) (benchCase, error) {
+type sssSpec struct {
+	name   string
+	theory theory
+	ns     []int
+	search func(g *graph.Graph, root int32)
+}
+
+func sssCases(g *graph.Graph) ([]benchCase, error) {
+	heap := func(g *graph.Graph, root int32) { route.Dijkstra(g, root, route.NoTarget, route.BaseTime(g)) }
+	array := func(g *graph.Graph, root int32) { route.DijkstraArray(g, root, route.NoTarget, route.BaseTime(g)) }
+	small := []int{2_000, 4_000, 8_000, 16_000}
+	specs := []sssSpec{
+		{"dijkstra/karachi-all-vertices", graphLogV, []int{12_500, 25_000, 50_000, 100_000, g.NumVertices()}, heap},
+		{"dijkstra-heap/karachi-small", graphLogV, small, heap},
+		{"dijkstra-array/karachi-small", vSquared, small, array},
+	}
+	cases := make([]benchCase, len(specs))
+	for i, spec := range specs {
+		c, err := sssCase(g, spec)
+		if err != nil {
+			return nil, err
+		}
+		cases[i] = c
+	}
+	return cases, nil
+}
+
+func sssCase(g *graph.Graph, spec sssSpec) (benchCase, error) {
 	centre, _, _ := geo.NewIndex(g.Lat, g.Lon).Nearest(karachiCentre)
 	var ss []size
 	balls := map[int]rootedGraph{}
-	for _, n := range []int{12_500, 25_000, 50_000, 100_000, g.NumVertices()} {
+	for _, n := range spec.ns {
 		b, err := ball(g, centre, n)
 		if err != nil {
 			return benchCase{}, err
@@ -220,9 +249,9 @@ func sssCase(g *graph.Graph) (benchCase, error) {
 		balls[b.g.NumVertices()] = b
 		ss = append(ss, size{n: b.g.NumVertices(), m: b.g.NumEdges()})
 	}
-	return benchCase{"dijkstra/karachi-all-vertices", graphLogV, ss, func(s size) func() error {
+	return benchCase{spec.name, spec.theory, ss, func(s size) func() error {
 		b := balls[s.n]
-		return func() error { route.Dijkstra(b.g, b.root, route.NoTarget, route.BaseTime(b.g)); return nil }
+		return func() error { spec.search(b.g, b.root); return nil }
 	}}, nil
 }
 

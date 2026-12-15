@@ -100,17 +100,20 @@ The committed [bench/results.csv](bench/results.csv) (Intel i5-1145G7, Go 1.25.5
 
 | Algorithm | Bound | Expected slope | Measured slope |
 |---|---|---|---|
-| Merge, randomized quick, heap sort (10^3 to 10^6) | n log n | 1 | 1.07, 1.07, 1.11 |
-| Insertion, selection, bubble sort (10^3 to 8·10^3) | n^2 | 2 | 1.96, 1.98, 2.12 |
-| Fixed-pivot vs randomized quicksort, sorted input | n^2 vs n log n | 2 vs 1 | 1.99 vs 1.03 |
-| Floyd-Warshall (V' = 50 to 800) | V^3 | 3 | 2.67 |
-| Johnson (V' = 50 to 800, E' = 16 V') | V E log V | 2 | 2.07 |
+| Merge, randomized quick, heap sort (10^3 to 10^6) | n log n | 1 | 1.09, 1.05, 1.11 |
+| Insertion, selection, bubble sort (10^3 to 8·10^3) | n^2 | 2 | 1.97, 2.00, 2.16 |
+| Fixed-pivot vs randomized quicksort, sorted input | n^2 vs n log n | 2 vs 1 | 1.96 vs 1.02 |
+| Floyd-Warshall (V' = 50 to 800) | V^3 | 3 | 2.65 |
+| Johnson (V' = 50 to 800, E' = 16 V') | V E log V | 2 | 2.09 |
 | Dijkstra, all vertices of growing Karachi subgraphs | (V + E) log V | 1 | 1.11 |
-| Re-routing 200 routes, 1 to 8 workers | 1 / workers | -1 | -0.79 (5.1x on 8) |
+| Heap vs array Dijkstra, Karachi subgraphs of 2,000 to 16,000 vertices | (V + E) log V vs V^2 | 1 vs 2 | 1.08 vs 1.92 |
+| Re-routing 200 routes, 1 to 8 workers | 1 / workers | -1 | -0.75 (4.7x on 8) |
 
-Floyd-Warshall's slope is below 3 because fixed costs weigh more at small V'; its ratio to V^3 levels off (0.92 at
-400, 0.85 at 800). LP dispatch at the document's size (30 units, 60 calls, 20 facilities) takes 0.1 to 0.9 s
-depending on the instance, against about 30 µs for greedy.
+Floyd-Warshall's slope is below 3 because fixed costs weigh more at small V'; its ratio to V^3 levels off (0.89 at
+400, 0.85 at 800). At 16,000 vertices the heap Dijkstra settles the ball in 3.4 ms and the array version in 319 ms;
+scaled by V^2 to the whole map, the array version would need about 52 s against the heap's measured 60 ms. LP
+dispatch at the document's size (30 units, 60 calls, 20 facilities) takes 0.1 to 0.9 s depending on the instance,
+against about 30 µs for greedy.
 
 ## Scenario reports
 
@@ -157,8 +160,7 @@ the file that makes it:
   road's speed, which makes the heuristic weak on city streets; on the visualizer's queries it still settles less than
   half the vertices.
 
-Not built yet: the heap and simplex animations in the visualizer, and an O(V^2) array Dijkstra for the head-to-head
-benchmark.
+Not built yet: the heap and simplex animations in the visualizer.
 
 ## Development
 
