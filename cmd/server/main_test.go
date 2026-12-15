@@ -33,7 +33,7 @@ func TestRunShutsDownWhenContextIsCancelled(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	if err := run(ctx, config{addr: "127.0.0.1:0", dataDir: dir, webDir: t.TempDir(), tick: time.Millisecond}); err != nil {
+	if err := run(ctx, config{addr: "127.0.0.1:0", dataDir: dir, webDir: t.TempDir(), tick: time.Second}); err != nil {
 		t.Errorf("run after cancel = %v, want clean shutdown", err)
 	}
 }

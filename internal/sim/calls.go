@@ -4,12 +4,14 @@
 // saturationEdges flooded directed edges, about the 2022 peak). Each call comes from a random flooded road when the city is
 // flooded with probability floodedShare, carrying that road's water depth, and otherwise from a random intersection.
 // People per call is 1 to 10, and about one call in five needs medical care. These rates are assumptions, not data.
+// A mutex guards the stream because the API may reseed it (Engine.Start) while the scenario loop draws from it.
 
 package sim
 
 import (
 	"math"
 	"math/rand/v2"
+	"sync"
 	"time"
 
 	"github.com/labibkamran/Rescue-Grid/internal/flood"
@@ -31,16 +33,34 @@ type CallConfig struct {
 }
 
 type CallGenerator struct {
-	g   *graph.Graph
+	g *graph.Graph
+
+	mu  sync.Mutex
 	cfg CallConfig
 	rng *rand.Rand
 }
 
 func NewCallGenerator(g *graph.Graph, cfg CallConfig) *CallGenerator {
-	return &CallGenerator{g: g, cfg: cfg, rng: rand.New(rand.NewPCG(cfg.Seed, cfg.Seed^0x9e3779b97f4a7c15))}
+	cg := &CallGenerator{g: g}
+	cg.reset(cfg)
+	return cg
+}
+
+func (cg *CallGenerator) reset(cfg CallConfig) {
+	cg.mu.Lock()
+	defer cg.mu.Unlock()
+	cg.cfg, cg.rng = cfg, rand.New(rand.NewPCG(cfg.Seed, cfg.Seed^0x9e3779b97f4a7c15))
+}
+
+func (cg *CallGenerator) config() CallConfig {
+	cg.mu.Lock()
+	defer cg.mu.Unlock()
+	return cg.cfg
 }
 
 func (cg *CallGenerator) Next(snap *flood.Snapshot, at time.Time) []triage.Call {
+	cg.mu.Lock()
+	defer cg.mu.Unlock()
 	flooded := cg.floodedEdges(snap)
 	wet := min(1, float64(len(flooded))/saturationEdges)
 	count := cg.poisson(cg.cfg.DryPerHour + cg.cfg.FloodPerHour*wet)

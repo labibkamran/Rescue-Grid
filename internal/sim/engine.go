@@ -1,8 +1,6 @@
 // Engine is the scenario loop (project document, section 5 and Phase 3): every tick it advances the flood driver by
 // one simulated hour, finds the tracked routes the new snapshot affects and recomputes them on the reroute pool, and
-// reports what changed. Run calls Step on a fixed interval; a failed step (live rain offline) is logged and the loop
-// goes on with the last snapshot, because a dispatcher still needs routes when the weather API is down. Run checks
-// the context again after a tick because select picks at random when the tick and the cancellation are both ready.
+// reports what changed. Run (clock.go) calls Step while the clock is started.
 //
 // The scenario keeps its own clock, one simulated hour per step to match the hourly rain, starting at the wall time the
 // engine was made. Each step new synthetic calls join the triage queue stamped with that clock, and every waiting
@@ -21,7 +19,6 @@ package sim
 import (
 	"context"
 	"errors"
-	"log/slog"
 	"slices"
 	"sync"
 	"time"
@@ -61,18 +58,22 @@ type StepResult struct {
 type Engine struct {
 	cfg EngineConfig
 
-	mu     sync.Mutex
-	routes []reroute.Route
-	nextID int
-	simNow time.Time
-	method Method
+	wake chan struct{}
+
+	mu       sync.Mutex
+	routes   []reroute.Route
+	nextID   int
+	simNow   time.Time
+	method   Method
+	running  bool
+	interval time.Duration
 }
 
 func NewEngine(cfg EngineConfig) *Engine {
 	if cfg.Clock == nil {
 		cfg.Clock = time.Now
 	}
-	return &Engine{cfg: cfg, simNow: cfg.Clock(), method: MethodLP}
+	return &Engine{cfg: cfg, wake: make(chan struct{}, 1), simNow: cfg.Clock(), method: MethodLP}
 }
 
 func (e *Engine) SimTime() time.Time {
@@ -203,27 +204,4 @@ func (e *Engine) merge(fresh []reroute.Route) []reroute.Route {
 		}
 	}
 	return kept
-}
-
-func (e *Engine) Run(ctx context.Context, interval time.Duration, onStep func(StepResult)) {
-	ticker := time.NewTicker(interval)
-	defer ticker.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-ticker.C:
-		}
-		if ctx.Err() != nil {
-			return
-		}
-		result, err := e.Step(ctx)
-		if err != nil {
-			if ctx.Err() == nil {
-				slog.Warn("scenario step failed; keeping the last flood state", "err", err)
-			}
-			continue
-		}
-		onStep(result)
-	}
 }

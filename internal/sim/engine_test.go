@@ -203,20 +203,3 @@ func TestTrackAndUntrack(t *testing.T) {
 		t.Errorf("untrack = %v then %v, routes %+v; want only route %d (300 s) left", removed, removedAgain, routes, second.ID)
 	}
 }
-
-func TestRunStepsUntilCancelled(t *testing.T) {
-	e, store := newEngine(t)
-	ctx, cancel := context.WithCancel(context.Background())
-	steps := 0
-
-	e.Run(ctx, time.Millisecond, func(sim.StepResult) {
-		steps++
-		if steps == 3 {
-			cancel()
-		}
-	})
-
-	if steps != 3 || store.Load().Version != 3 {
-		t.Errorf("Run made %d steps to version %d, want 3 steps then stop", steps, store.Load().Version)
-	}
-}

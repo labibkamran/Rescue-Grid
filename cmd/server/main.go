@@ -5,8 +5,9 @@
 // (event streams stay open), and SIGINT or SIGTERM shuts the server down gracefully: request contexts derive from
 // the signal context, so open event streams end too.
 //
-// The world (package world) is loaded from -data with calls and fleet drawn from -seed. The scenario loop advances
-// the rain one simulated hour every -tick: each step admits synthetic calls, moves the ambulances and boats, runs a
+// The world (package world) is loaded from -data with calls and fleet drawn from -seed. The scenario clock starts at
+// once and advances the rain one simulated hour every -tick (POST /api/sim/start and /api/sim/stop change or pause
+// it): each step admits synthetic calls, moves the ambulances and boats, runs a
 // dispatch round and recomputes tracked routes the flood affected, and the changes stream to the browser. After each
 // step the corridor matrix is rebuilt in the background.
 //
@@ -76,6 +77,9 @@ func run(ctx context.Context, cfg config) error {
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, IdleTimeout: 60 * time.Second,
 		BaseContext: func(net.Listener) context.Context { return ctx },
 	}
+	if err := w.Engine.Start(sim.ClockSettings{Interval: cfg.tick}); err != nil {
+		return err
+	}
 	ln, err := net.Listen("tcp", cfg.addr)
 	if err != nil {
 		return err
@@ -86,7 +90,7 @@ func run(ctx context.Context, cfg config) error {
 		deps.Corridor.Run(background, func(err error) { slog.Warn("corridor rebuild failed", "err", err) })
 	})
 	workers.Go(func() {
-		deps.Engine.Run(background, cfg.tick, func(result sim.StepResult) {
+		deps.Engine.Run(background, func(result sim.StepResult) {
 			server.PublishStep(result)
 			deps.Corridor.Update(deps.Flood.Load())
 		})
