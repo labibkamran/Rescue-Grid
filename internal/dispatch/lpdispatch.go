@@ -11,7 +11,9 @@
 // make it fractional; then the largest x_uc is fixed as an assignment and the rest is solved again, until the
 // solution is integral (a stated limitation: rounding can lose optimality). A served call goes to the facility with
 // the largest y_cf that still has room for all its people. Facilities are ranked per call with the package's
-// randomized quicksort, ties broken by index so the result does not depend on the pivots drawn.
+// randomized quicksort, ties broken by index so the result does not depend on the pivots drawn. Program returns the
+// model of the first solve with a name per variable, "x u1 c2" (unit 1 to call 2) or "y c2 f7" (call 2's people to
+// facility 7), for the visualizer's tableau.
 
 package dispatch
 
@@ -68,6 +70,18 @@ func LP(in Input, w Weights) (Result, error) {
 	}
 	res.Objective = Objective(in, w, res.Assignments)
 	return res, nil
+}
+
+func Program(in Input, w Weights) (lp.Problem, []string) {
+	m := buildModel(in, w, indices(len(in.Units)), indices(len(in.Calls)), facilityRoom(in))
+	names := make([]string, 0, len(m.x)+len(m.y))
+	for _, v := range m.x {
+		names = append(names, fmt.Sprintf("x u%d c%d", in.Units[v.unit].ID, in.Calls[v.call].ID))
+	}
+	for _, v := range m.y {
+		names = append(names, fmt.Sprintf("y c%d f%d", in.Calls[v.call].ID, in.Facilities[v.facility].ID))
+	}
+	return m.problem, names
 }
 
 func indices(n int) []int {

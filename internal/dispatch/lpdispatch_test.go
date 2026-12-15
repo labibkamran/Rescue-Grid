@@ -1,7 +1,7 @@
 // Tests for LP dispatch: it beats greedy where greedy is myopic, respects capacity, and on tiny random scenarios
 // (3 units, 4 calls, 2 facilities) reaches the best objective found by enumerating every assignment (project
 // document, Testing: "Simplex vs brute force"). The benchmark times LP and greedy at the document's size: 30 units,
-// 60 calls and 20 facilities.
+// 60 calls and 20 facilities. Program is checked to be the model the first solve uses.
 
 package dispatch_test
 
@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/labibkamran/Rescue-Grid/internal/dispatch"
+	"github.com/labibkamran/Rescue-Grid/internal/lp"
 	"github.com/labibkamran/Rescue-Grid/internal/triage"
 )
 
@@ -28,6 +29,21 @@ func TestLPServesBothCallsWhereGreedyServesOne(t *testing.T) {
 	}
 	if greedy := dispatch.Objective(in, w, dispatch.GreedyNearest(in, w)); res.Objective != 7380 || greedy >= res.Objective {
 		t.Errorf("lp objective %v, greedy %v; want 7380 and greedy below it", res.Objective, greedy)
+	}
+}
+
+func TestProgramIsTheModelOfTheFirstSolveWithNamedVariables(t *testing.T) {
+	in, w := twoUnitsTwoCalls(), dispatch.DefaultWeights()
+
+	problem, names := dispatch.Program(in, w)
+	sol, err := lp.Solve(problem)
+
+	wantNames := []string{"x u10 c1", "x u11 c1", "x u10 c2", "y c1 f100", "y c2 f100"}
+	if !reflect.DeepEqual(names, wantNames) || len(problem.Objective) != len(names) {
+		t.Errorf("names = %v for %d variables, want %v", names, len(problem.Objective), wantNames)
+	}
+	if err != nil || sol.Status != lp.Optimal || math.Abs(sol.Value-7380) > 1e-6 {
+		t.Errorf("solve = %v %v value %v, want LP's optimum 7380", err, sol.Status, sol.Value)
 	}
 }
 
