@@ -5,14 +5,10 @@
 // (event streams stay open), and SIGINT or SIGTERM shuts the server down gracefully: request contexts derive from
 // the signal context, so open event streams end too.
 //
-// The scenario loop advances the rain one simulated hour every -tick and streams flood and route changes to the
-// browser; tracked routes are also refreshed every routeRefresh, since a reopened road can shorten them. After each
-// step the corridor matrix (facilities plus one arterial junction per corridorCellDeg cell, each linked to its
-// corridorNeighbours nearest; see package apsp for the measurements behind both values) is rebuilt in the background.
-//
-// Each step also admits synthetic calls (dryCallsPerHour in a dry city, up to dryCallsPerHour + floodCallsPerHour
-// at a 2022-sized flood; assumptions, see sim.CallGenerator) drawn from -seed, moves the fleet of ambulances and
-// boats (the project document's 30 units, split as an assumption) and runs a dispatch round on the waiting calls.
+// The world (package world) is loaded from -data with calls and fleet drawn from -seed. The scenario loop advances
+// the rain one simulated hour every -tick: each step admits synthetic calls, moves the ambulances and boats, runs a
+// dispatch round and recomputes tracked routes the flood affected, and the changes stream to the browser. After each
+// step the corridor matrix is rebuilt in the background.
 //
 //	go run ./cmd/server [-addr 127.0.0.1:8080] [-data data] [-web web] [-bench bench/results.csv] [-tick 2s] [-seed 1]
 package main
@@ -21,42 +17,22 @@ import (
 	"context"
 	"errors"
 	"flag"
-	"fmt"
 	"log/slog"
 	"net"
 	"net/http"
 	"os"
 	"os/signal"
 	"path/filepath"
-	"runtime"
 	"sync"
 	"syscall"
 	"time"
 
 	"github.com/labibkamran/Rescue-Grid/internal/api"
-	"github.com/labibkamran/Rescue-Grid/internal/apsp"
-	"github.com/labibkamran/Rescue-Grid/internal/facility"
-	"github.com/labibkamran/Rescue-Grid/internal/flood"
-	"github.com/labibkamran/Rescue-Grid/internal/geo"
-	"github.com/labibkamran/Rescue-Grid/internal/graph"
-	"github.com/labibkamran/Rescue-Grid/internal/reroute"
 	"github.com/labibkamran/Rescue-Grid/internal/sim"
-	"github.com/labibkamran/Rescue-Grid/internal/triage"
+	"github.com/labibkamran/Rescue-Grid/internal/world"
 )
 
-const (
-	maxSnapDistM = 1000
-	routeRefresh = 30 * time.Second
-
-	corridorCellDeg    = 0.01
-	corridorNeighbours = 16
-
-	dryCallsPerHour   = 1
-	floodCallsPerHour = 30
-	ambulances        = 20
-	boats             = 10
-	shutdownTimeout   = 10 * time.Second
-)
+const shutdownTimeout = 10 * time.Second
 
 type config struct {
 	addr, dataDir, webDir string
@@ -83,11 +59,14 @@ func main() {
 }
 
 func run(ctx context.Context, cfg config) error {
-	deps, err := load(cfg.dataDir, cfg.seed)
+	w, err := world.Load(cfg.dataDir, world.Options{Seed: cfg.seed})
 	if err != nil {
 		return err
 	}
-	deps.BenchFile = cfg.benchFile
+	deps := api.Deps{
+		Graph: w.Graph, Facilities: w.Facilities, LoadTime: w.LoadTime, Flood: w.Flood, Driver: w.Driver,
+		Engine: w.Engine, Corridor: w.Corridor, Triage: w.Triage, Fleet: w.Fleet, BenchFile: cfg.benchFile,
+	}
 	server := api.New(deps)
 	mux := http.NewServeMux()
 	mux.Handle("/api/", server)
@@ -135,73 +114,4 @@ func run(ctx context.Context, cfg config) error {
 		return err
 	}
 	return nil
-}
-
-func load(dataDir string, seed uint64) (api.Deps, error) {
-	start := time.Now()
-	g, err := decodeGraph(filepath.Join(dataDir, "graph.bin"))
-	if err != nil {
-		return api.Deps{}, err
-	}
-	fs, err := readFacilities(filepath.Join(dataDir, "facilities.json"))
-	if err != nil {
-		return api.Deps{}, err
-	}
-	snapped, dropped := facility.Snap(fs, geo.NewIndex(g.Lat, g.Lon), maxSnapDistM)
-	store := flood.NewStore(flood.DrySnapshot(g.NumEdges(), time.Now()))
-	driver, err := loadFlood(dataDir, g, store)
-	if err != nil {
-		return api.Deps{}, err
-	}
-	weights, err := readFile(filepath.Join(dataDir, "triage.json"), triage.ReadWeights)
-	if err != nil {
-		return api.Deps{}, err
-	}
-	queue := triage.NewQueue(weights)
-	planner := reroute.NewPlanner(g, reroute.Options{Workers: runtime.NumCPU(), Refresh: routeRefresh})
-	fleet, err := sim.NewFleet(g, planner, snapped, sim.FleetConfig{Seed: seed, Ambulances: ambulances, Boats: boats})
-	if err != nil {
-		return api.Deps{}, err
-	}
-	corridor := apsp.CorridorVertices(g, facilityVertices(snapped), corridorCellDeg)
-	keeper := sim.NewCorridorKeeper(g, corridor, corridorNeighbours)
-	calls := sim.CallConfig{Seed: seed, DryPerHour: dryCallsPerHour, FloodPerHour: floodCallsPerHour}
-	engine := sim.NewEngine(sim.EngineConfig{
-		Driver: driver, Store: store, Planner: planner, Calls: sim.NewCallGenerator(g, calls), Triage: queue,
-		Fleet: fleet, Corridor: keeper,
-	})
-	loadTime := time.Since(start)
-	slog.Info("loaded", "vertices", g.NumVertices(), "edges", g.NumEdges(),
-		"facilities", len(snapped), "facilitiesOffGraph", dropped, "replays", driver.ReplayNames(),
-		"corridorVertices", len(corridor), "ms", loadTime.Milliseconds())
-	return api.Deps{
-		Graph: g, Facilities: snapped, LoadTime: loadTime, Flood: store, Driver: driver, Engine: engine,
-		Corridor: keeper, Triage: queue, Fleet: fleet,
-	}, nil
-}
-
-func facilityVertices(fs []facility.Facility) []int32 {
-	vertices := make([]int32, len(fs))
-	for i, f := range fs {
-		vertices[i] = f.Vertex
-	}
-	return vertices
-}
-
-func decodeGraph(path string) (*graph.Graph, error) {
-	f, err := os.Open(path)
-	if err != nil {
-		return nil, fmt.Errorf("%w (run: go run ./cmd/ingest)", err)
-	}
-	defer f.Close()
-	return graph.Decode(f)
-}
-
-func readFacilities(path string) ([]facility.Facility, error) {
-	f, err := os.Open(path)
-	if err != nil {
-		return nil, fmt.Errorf("%w (run: go run ./cmd/ingest)", err)
-	}
-	defer f.Close()
-	return facility.Read(f)
 }

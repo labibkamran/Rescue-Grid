@@ -3,7 +3,7 @@
 // fresh checkout without them still serves dry, storm and live modes. liveHours covers the three-hour rain window
 // with margin for an hour the API has not filled in yet.
 
-package main
+package world
 
 import (
 	"bytes"

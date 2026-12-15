@@ -70,6 +70,7 @@ karachi-map/           the OSM extract
 | `internal/mst` | Kruskal minimum spanning forest on a union-find (stretch goal: supply corridors between camps) | `sorting` |
 | `internal/dispatch` | Build the LP from calls, units, facilities; decode assignments; greedy baselines | `lp`, `sorting`, `triage` |
 | `internal/sim` | Flood driver, scenario loop, tracked routes, corridor matrix upkeep, synthetic calls, fleet, dispatch rounds, unit movement | `flood`, `reroute`, `apsp`, `dispatch`, `facility`, `triage` |
+| `internal/world` | Load the data directory and wire graph, facilities, flood, calls, fleet and engine together (`worldtest` writes a fixture directory) | `graph`, `facility`, `flood`, `sim`, `triage` |
 | `internal/api` | REST handlers, JSON types, SSE stream | all of the above |
 
 ## Tests
