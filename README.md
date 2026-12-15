@@ -39,11 +39,13 @@ Then start the server and open http://127.0.0.1:8080:
 go run ./cmd/server            # -tick 2s: wall time per simulated hour of rain (the page can pause or change it)
 ```
 
-Three pages:
+Four pages:
 
 - http://127.0.0.1:8080/ is the operations view: flooded roads, stranded areas, calls by urgency, ambulances and boats
   on their trips, tracked routes and the supply-corridor layer, with controls for the rain source and dispatch method.
 - http://127.0.0.1:8080/visualizer.html replays a Dijkstra or A* search step by step, or both side by side.
+- http://127.0.0.1:8080/structures.html replays the triage heap (insert, sift up, extract, sift down) and the simplex
+  tableau pivot by pivot on a small dispatch example, from steps the engine's own heap and solver record.
 - http://127.0.0.1:8080/bench.html charts the last benchmark run against the theoretical bounds.
 
 Runs are reproducible: calls and fleet come from `-seed` (default 1), and the 2020 and 2022 replays read rain cached
@@ -161,8 +163,6 @@ the file that makes it:
 - A* saves little time over Dijkstra on random city-wide queries (about 4%). Its admissible bound uses the fastest
   road's speed, which makes the heuristic weak on city streets; on the visualizer's queries it still settles less than
   half the vertices.
-
-Not built yet: the heap and simplex animations in the visualizer.
 
 ## Development
 

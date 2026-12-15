@@ -1,0 +1,76 @@
+<!doctype html>
+<!-- Data-structure player: replays the triage heap and the simplex tableau step by step, from the engine's own code. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rescue-Grid · heap and simplex player</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="stage" aria-live="polite">
+    <section id="heap-view">
+      <h2 class="stage-title">Triage heap</h2>
+      <svg id="heap-tree" role="img" aria-label="Heap as a binary tree"></svg>
+      <div id="heap-slots" class="slots" aria-label="Heap as an array"></div>
+    </section>
+    <section id="simplex-view" hidden>
+      <h2 class="stage-title">Simplex tableau</h2>
+      <ul id="simplex-example" class="example"></ul>
+      <div class="tableau-wrap"><table id="tableau" class="tableau"></table></div>
+    </section>
+    <p id="caption" class="caption"></p>
+  </main>
+  <aside id="panel">
+    <header>
+      <h1>Heap and simplex player</h1>
+      <p class="subtitle"><a href="index.html">Operations</a> · <a href="visualizer.html">Search visualizer</a></p>
+    </header>
+    <section aria-labelledby="demo-heading">
+      <h2 id="demo-heading">Demo</h2>
+      <form id="demo-form" class="flood-form">
+        <label>Show
+          <select name="demo">
+            <option value="heap">Triage heap</option>
+            <option value="simplex">Simplex on a dispatch example</option>
+          </select>
+        </label>
+        <label data-for="heap">Calls <input name="calls" type="number" min="1" max="31" step="1" value="10" required></label>
+        <label data-for="heap">Seed <input name="seed" type="number" min="0" step="1" value="1" required></label>
+        <button type="submit">Load</button>
+      </form>
+      <p id="demo-status" class="hint" role="status"></p>
+    </section>
+    <section aria-labelledby="player-heading">
+      <h2 id="player-heading">Player</h2>
+      <div class="buttons">
+        <button type="button" id="play">Play</button>
+        <button type="button" id="back">Back</button>
+        <button type="button" id="step">Step</button>
+        <button type="button" id="restart" class="quiet">Restart</button>
+      </div>
+      <label class="vehicle">Speed
+        <select id="speed">
+          <option value="1500">1 step per 1.5 s</option>
+          <option value="700" selected>1 step per 0.7 s</option>
+          <option value="250">4 steps per second</option>
+        </select>
+      </label>
+    </section>
+    <section aria-labelledby="counters-heading">
+      <h2 id="counters-heading">Counters</h2>
+      <dl id="counters" class="stats"></dl>
+    </section>
+    <section aria-labelledby="legend-heading">
+      <h2 id="legend-heading">Legend</h2>
+      <ul class="legend">
+        <li><span class="swatch mark-new"></span>Inserted, or the column entering</li>
+        <li><span class="swatch mark-swap"></span>Swapped, or the row leaving</li>
+        <li><span class="swatch mark-out"></span>Extracted, or the pivot</li>
+      </ul>
+    </section>
+  </aside>
+  <script type="module" src="structures.js"></script>
+</body>
+</html>

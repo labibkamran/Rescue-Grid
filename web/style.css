@@ -131,3 +131,33 @@ body.page { display: block; height: auto; padding: 24px; }
 .card td.num, .card th.num { text-align: right; }
 .series-key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
 .swatch.supply { background: #0ca678; }
+.stage { height: 100vh; overflow: auto; padding: 24px; box-sizing: border-box; }
+.stage section[hidden] { display: none; }
+.stage-title { margin-top: 0; font-size: 15px; color: var(--ink); }
+#heap-tree { width: 100%; max-height: 60vh; font: 12px system-ui, sans-serif; }
+#heap-tree .edge { stroke: #adb5bd; stroke-width: 1.5; }
+#heap-tree circle { fill: #fff; stroke: #495057; stroke-width: 1.5; transition: fill 0.2s; }
+#heap-tree text { text-anchor: middle; }
+#heap-tree .key { font-weight: 600; }
+#heap-tree .id { font-size: 9px; fill: var(--muted); }
+#heap-tree .mark-new circle { fill: #b2f2bb; }
+#heap-tree .mark-swap circle { fill: #ffd8a8; }
+#heap-tree .mark-out circle { fill: #ffc9c9; }
+.slots { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 12px; }
+.slot { display: grid; justify-items: center; min-width: 46px; padding: 4px; border: 1px solid var(--line);
+  border-radius: 4px; font-size: 12px; background: #fff; font-variant-numeric: tabular-nums; }
+.slot .index { color: var(--muted); font-size: 10px; }
+.slot.mark-new, .tableau .mark-new { background: #d3f9d8; }
+.slot.mark-swap, .tableau .mark-swap { background: #fff4e6; }
+.slot.mark-out, .tableau td.mark-out { background: #ffc9c9; font-weight: 700; }
+.example { font-size: 13px; color: var(--muted); padding-left: 18px; margin: 0 0 12px; }
+.tableau-wrap { overflow-x: auto; }
+.tableau { border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.tableau th, .tableau td { border: 1px solid var(--line); padding: 3px 6px; text-align: right; white-space: nowrap; }
+.tableau thead th { background: #f8f9fa; }
+.tableau tbody th { text-align: left; background: #f8f9fa; }
+.tableau tr.objective { border-top: 2px solid #495057; }
+.caption { font-size: 14px; margin: 16px 0 0; max-width: 70ch; }
+.swatch.mark-new { background: #b2f2bb; border-radius: 3px; }
+.swatch.mark-swap { background: #ffd8a8; border-radius: 3px; }
+.swatch.mark-out { background: #ffc9c9; border-radius: 3px; }
