@@ -1,6 +1,6 @@
-// Package worldtest writes a small data directory that world.Load accepts: a two-vertex road (24.86,67.01 to
-// 24.90,67.05) with the given facilities, no hotspots and default triage weights. Bases puts a hospital and a camp on
-// that road, enough for the fleet to station its ambulances and boats.
+// Package worldtest writes a small data directory that world.Load accepts: a two-way road between two vertices
+// (24.86,67.01 and 24.90,67.05) with the given facilities, no hotspots and default triage weights. Bases puts a
+// hospital and a camp on that road, enough for the fleet to station its ambulances and boats.
 package worldtest
 
 import (
@@ -21,7 +21,7 @@ func WriteDir(t *testing.T, fs []facility.Facility) string {
 	t.Helper()
 	dir := t.TempDir()
 	g, err := graph.Build([]graph.Vertex{{Lat: 24.86, Lon: 67.01}, {Lat: 24.90, Lon: 67.05}},
-		[]graph.Edge{{From: 0, To: 1, LengthM: 6000, BaseTimeS: 400}})
+		[]graph.Edge{{From: 0, To: 1, LengthM: 6000, BaseTimeS: 400}, {From: 1, To: 0, LengthM: 6000, BaseTimeS: 400}})
 	if err != nil {
 		t.Fatal(err)
 	}

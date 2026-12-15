@@ -44,6 +44,7 @@ placeholder packages.
 cmd/server/            entry point: load graph, start workers and HTTP server
 cmd/ingest/            CLI: PBF -> compact binary graph file (graph.bin)
 cmd/bench/             CLI: run the benchmark suite, write CSV for plots
+cmd/scenario/          CLI: run the storm and monsoon replays with LP and greedy, write the scenario report
 internal/<feature>/    one package per feature (table below)
   <name>.go            code
   <name>_test.go       its tests, package <feature>_test
@@ -71,6 +72,7 @@ karachi-map/           the OSM extract
 | `internal/dispatch` | Build the LP from calls, units, facilities; decode assignments; greedy baselines | `lp`, `sorting`, `triage` |
 | `internal/sim` | Flood driver, scenario loop, tracked routes, corridor matrix upkeep, synthetic calls, fleet, dispatch rounds, unit movement | `flood`, `reroute`, `apsp`, `dispatch`, `facility`, `triage` |
 | `internal/world` | Load the data directory and wire graph, facilities, flood, calls, fleet and engine together (`worldtest` writes a fixture directory) | `graph`, `facility`, `flood`, `sim`, `triage` |
+| `internal/scenario` | Run a whole flood scenario on a world and report calls served, response times, re-routes and the LP-greedy gap | `facility`, `flood`, `sim`, `world` |
 | `internal/api` | REST handlers, JSON types, SSE stream | all of the above |
 
 ## Tests
