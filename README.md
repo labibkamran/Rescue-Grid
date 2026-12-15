@@ -59,6 +59,8 @@ in `data/replay/`, so they work offline.
 | `GET /api/route?from=lat,lon&to=lat,lon&algo=astar\|dijkstra&vehicle=car\|ambulance\|boat` | Fastest route on the current flood state |
 | `GET /api/route/nearest?from=lat,lon&kind=hospital\|camp&vehicle=...` | Route to the nearest reachable facility |
 | `GET /api/route/trace?from=...&to=...&algo=...&vehicle=...&maxSteps=20000` | The search as ordered extract and improve events with heap key and size, for the visualizer |
+| `GET /api/viz/heap?calls=10&seed=1` | Triage heap demo: seeded calls inserted into the triage's own heap, then half served; every insert, sift-up, extract and sift-down with the slots after it |
+| `GET /api/viz/simplex` | Simplex demo: the dispatch LP of a two-unit, two-call example, the tableau before every pivot with the entering column and leaving row |
 | `GET /api/flood` | Flooded roads (slow and closed) as GeoJSON, with the flood version |
 | `GET /api/flood/mode` | Rain source (dry, storm, replay, live), current hour and available replays |
 | `POST /api/flood/mode` | Switch rain source: `{"mode":"storm","peakMMPerHour":40}`, `{"mode":"replay","replay":"2022"}` |
