@@ -63,11 +63,20 @@ type Solution struct {
 	Pivots int
 }
 
-func Solve(p Problem) (Solution, error) {
+func Solve(p Problem) (Solution, error) { return solve(p, nil) }
+
+func SolveTraced(p Problem) (Solution, *Trace, error) {
+	trace := &Trace{}
+	sol, err := solve(p, trace)
+	return sol, trace, err
+}
+
+func solve(p Problem, trace *Trace) (Solution, error) {
 	if err := validate(p); err != nil {
 		return Solution{}, err
 	}
 	t := newTableau(p)
+	t.attach(trace)
 	if t.numArtificial > 0 {
 		t.setObjective(t.phaseOneCosts())
 		if _, err := t.optimize(); err != nil {

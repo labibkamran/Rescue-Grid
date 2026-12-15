@@ -23,6 +23,7 @@ type tableau struct {
 	pivots        int
 	scale         float64
 	phaseTwo      bool
+	trace         *Trace
 }
 
 func newTableau(p Problem) *tableau {
@@ -102,15 +103,18 @@ func (t *tableau) optimize() (bounded bool, err error) {
 	for {
 		enter := t.entering()
 		if enter < 0 {
+			t.record(-1, -1)
 			return true, nil
 		}
 		leave := t.leaving(enter)
 		if leave < 0 {
+			t.record(enter, -1)
 			return false, nil
 		}
 		if t.pivots >= limit {
 			return false, fmt.Errorf("simplex stopped after %d pivots without converging", t.pivots)
 		}
+		t.record(enter, leave)
 		t.pivot(leave, enter)
 	}
 }
@@ -135,6 +139,7 @@ func (t *tableau) expelArtificials() {
 			continue
 		}
 		if j := t.nonArtificialColumn(r); j >= 0 {
+			t.record(j, r)
 			t.pivot(r, j)
 			r++
 			continue
