@@ -1,10 +1,11 @@
-// Tests for the triage MaxQueue, including a model-based random test and the O(n) Rebuild.
+// Tests for the triage MaxQueue, including a model-based random test, the O(n) Rebuild and the step trace.
 
 package pq_test
 
 import (
 	"cmp"
 	"math/rand/v2"
+	"reflect"
 	"slices"
 	"testing"
 
@@ -120,5 +121,54 @@ func TestMaxQueueRejectsInvalidUpdates(t *testing.T) {
 				t.Error("expected an error")
 			}
 		})
+	}
+}
+
+func TestTraceReportsInsertsExtractsAndEverySwap(t *testing.T) {
+	q := pq.NewMaxQueue()
+	var steps []pq.HeapStep
+	q.SetTrace(func(s pq.HeapStep) { steps = append(steps, s) })
+
+	mustInsert(t, q, 1, 3)
+	mustInsert(t, q, 2, 1)
+	mustInsert(t, q, 3, 4)
+	q.ExtractMax()
+
+	want := []pq.HeapStep{
+		{Op: pq.OpInsert, I: 0, J: 0, ID: 1, Slots: []pq.HeapSlot{{1, 3}}},
+		{Op: pq.OpInsert, I: 1, J: 1, ID: 2, Slots: []pq.HeapSlot{{1, 3}, {2, 1}}},
+		{Op: pq.OpInsert, I: 2, J: 2, ID: 3, Slots: []pq.HeapSlot{{1, 3}, {2, 1}, {3, 4}}},
+		{Op: pq.OpSiftUp, I: 2, J: 0, ID: 3, Slots: []pq.HeapSlot{{3, 4}, {2, 1}, {1, 3}}},
+		{Op: pq.OpExtract, I: 0, J: 2, ID: 3, Slots: []pq.HeapSlot{{1, 3}, {2, 1}}},
+	}
+	if !reflect.DeepEqual(steps, want) {
+		t.Errorf("steps =\n%+v\nwant\n%+v", steps, want)
+	}
+}
+
+func TestTraceReportsSiftDownAfterAnExtract(t *testing.T) {
+	q := pq.NewMaxQueue()
+	mustInsert(t, q, 1, 9)
+	mustInsert(t, q, 2, 7)
+	mustInsert(t, q, 3, 5)
+	mustInsert(t, q, 4, 1)
+	var steps []pq.HeapStep
+	q.SetTrace(func(s pq.HeapStep) { steps = append(steps, s) })
+
+	q.ExtractMax()
+
+	want := []pq.HeapStep{
+		{Op: pq.OpExtract, I: 0, J: 3, ID: 1, Slots: []pq.HeapSlot{{4, 1}, {2, 7}, {3, 5}}},
+		{Op: pq.OpSiftDown, I: 0, J: 1, ID: 4, Slots: []pq.HeapSlot{{2, 7}, {4, 1}, {3, 5}}},
+	}
+	if !reflect.DeepEqual(steps, want) {
+		t.Errorf("steps =\n%+v\nwant\n%+v", steps, want)
+	}
+}
+
+func mustInsert(t *testing.T, q *pq.MaxQueue, id int, key float64) {
+	t.Helper()
+	if err := q.Insert(id, key); err != nil {
+		t.Fatal(err)
 	}
 }
