@@ -62,6 +62,9 @@ in `data/replay/`, so they work offline.
 | `GET /api/flood` | Flooded roads (slow and closed) as GeoJSON, with the flood version |
 | `GET /api/flood/mode` | Rain source (dry, storm, replay, live), current hour and available replays |
 | `POST /api/flood/mode` | Switch rain source: `{"mode":"storm","peakMMPerHour":40}`, `{"mode":"replay","replay":"2022"}` |
+| `GET /api/sim` | Scenario clock: running or paused, seconds per simulated hour, call seed and rates, simulated time |
+| `POST /api/sim/start` | Start or resume the clock; optional `{"tickSec":0.5,"seed":7,"floodCallsPerHour":60}`, and a seed or rate restarts the call stream from that seed |
+| `POST /api/sim/stop` | Pause the clock after the step in progress |
 | `GET /api/zones/stranded` | Roads no ambulance can reach from any hospital on the current flood state |
 | `GET /api/apsp?algo=johnson\|floyd` | Facility-to-facility travel times on the corridor graph, runtimes of both methods and whether they agree |
 | `GET /api/supply` | Supply corridors: minimum spanning tree of the relief camps over current two-way travel times, as GeoJSON |
@@ -154,8 +157,8 @@ the file that makes it:
   road's speed, which makes the heuristic weak on city streets; on the visualizer's queries it still settles less than
   half the vertices.
 
-Not built yet: the `POST /api/sim/start` and `/api/sim/stop` controls, the heap and simplex animations in the
-visualizer, and an O(V^2) array Dijkstra for the head-to-head benchmark.
+Not built yet: the heap and simplex animations in the visualizer, and an O(V^2) array Dijkstra for the head-to-head
+benchmark.
 
 ## Development
 
