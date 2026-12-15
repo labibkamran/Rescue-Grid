@@ -109,6 +109,34 @@ Floyd-Warshall's slope is below 3 because fixed costs weigh more at small V'; it
 400, 0.85 at 800). LP dispatch at the document's size (30 units, 60 calls, 20 facilities) takes 0.1 to 0.9 s
 depending on the instance, against about 30 µs for greedy.
 
+## Scenario reports
+
+```sh
+go run ./cmd/scenario          # about 9 minutes; writes bench/scenarios.csv
+```
+
+`cmd/scenario` runs the light storm (20 mm/h peak, 18 hours) and the 2020 and 2022 monsoon replays, once with LP
+dispatch and once with greedy, each on a fresh world with seed 1, 50 tracked evacuation routes and a frozen clock. A
+call's response time is the time it waited in the queue plus the routed travel time of the unit sent to it. The gap
+compares LP with greedy on the same rounds: what LP scored against what greedy would have scored on the same input.
+
+The committed [bench/scenarios.csv](bench/scenarios.csv):
+
+| Scenario | Method | Calls | Served | Still waiting | Avg response | Worst response | Re-routes | LP over greedy |
+|---|---|---|---|---|---|---|---|---|
+| Light storm | LP | 267 | 103 | 164 | 4.1 h | 10.4 h | 435 | +1.3% |
+| Light storm | greedy | 267 | 103 | 164 | 4.1 h | 12.2 h | 435 | |
+| 2020 replay | LP | 108 | 108 | 0 | 13 min | 84 min | 2325 | +0.7% |
+| 2020 replay | greedy | 108 | 108 | 0 | 8.5 min | 34 min | 2325 | |
+| 2022 replay | LP | 406 | 403 | 3 | 13.8 h | 28.7 h | 2074 | +0.4% |
+| 2022 replay | greedy | 406 | 403 | 3 | 14.0 h | 29.6 h | 2074 | |
+
+Boats limit the fleet: an ambulance cannot take a call in 20 cm of water or more, so in a flood most calls wait
+for one of the 10 boats, and a unit finishes at most one leg per simulated hour. That is why the light storm, which
+brings about 15 calls an hour, leaves most of its calls waiting. Summed over the rounds, LP scores above greedy on the
+same inputs, but the objective trades urgency against travel time, so it does not always give shorter response
+times: in the 2020 replay greedy, which sends the nearest unit, responds faster. Re-routes depend only on the flood, so both methods count the same.
+
 ## Assumptions and limitations
 
 The project document's assumptions A1 to A5 apply. On top of them, choices made while building, each documented in
@@ -127,8 +155,7 @@ the file that makes it:
   half the vertices.
 
 Not built yet: the `POST /api/sim/start` and `/api/sim/stop` controls, the heap and simplex animations in the
-visualizer, an O(V^2) array Dijkstra for the head-to-head benchmark, and the per-scenario reports (calls served,
-response times, re-routes, LP against greedy gap) for the light storm and the two replays.
+visualizer, and an O(V^2) array Dijkstra for the head-to-head benchmark.
 
 ## Development
 

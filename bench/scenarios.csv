@@ -1,0 +1,8 @@
+# seed=1 routes=50 storm_peak_mm_h=20
+scenario,method,hours,calls,served,waiting,avg_response_min,worst_response_min,reroutes,objective,greedy_objective,gap_pct
+light-storm,lp,18,267,103,164,243.7,621.5,435,1807122.6,1784486.7,1.3
+light-storm,greedy,18,267,103,164,244.7,729.6,435,1780140.8,1780140.8,0.0
+replay-2020,lp,120,108,108,0,12.9,83.9,2325,329289.3,327005.8,0.7
+replay-2020,greedy,120,108,108,0,8.5,34.3,2325,300337.4,300337.4,0.0
+replay-2022,lp,96,406,403,3,825.0,1722.6,2074,21031742.9,20956254.2,0.4
+replay-2022,greedy,96,406,403,3,840.9,1777.9,2074,21296956.5,21296956.5,0.0
