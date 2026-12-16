@@ -7,7 +7,8 @@
 // corridor graph keeps facilities plus one arterial junction per corridorCellDeg cell, each linked to its
 // corridorNeighbours nearest (see package apsp for the measurements behind both values). Calls arrive at
 // dryCallsPerHour in a dry city and up to dryCallsPerHour + floodCallsPerHour at a 2022-sized flood, and the fleet is
-// the project document's 30 units, split into ambulances and boats; all of these are assumptions.
+// the project document's 30 units, split into ambulances and boats; all of these are assumptions. Options.Ambulances
+// and Options.Boats resize the fleet for the fleet-size sweep; 0 keeps the default.
 package world
 
 import (
@@ -43,8 +44,10 @@ const (
 )
 
 type Options struct {
-	Seed  uint64
-	Clock func() time.Time
+	Seed       uint64
+	Clock      func() time.Time
+	Ambulances int
+	Boats      int
 }
 
 type World struct {
@@ -89,7 +92,7 @@ func Load(dataDir string, opts Options) (*World, error) {
 	queue := triage.NewQueue(weights)
 	planner := reroute.NewPlanner(g, reroute.Options{Workers: runtime.NumCPU(), Refresh: routeRefresh})
 	fleet, err := sim.NewFleet(g, planner, snapped, sim.FleetConfig{
-		Seed: opts.Seed, Ambulances: ambulances, Boats: boats,
+		Seed: opts.Seed, Ambulances: orDefault(opts.Ambulances, ambulances), Boats: orDefault(opts.Boats, boats),
 		AmbulanceDepots: depot.Vertices(depots, depot.Ambulance), BoatDepots: depot.Vertices(depots, depot.Boat),
 	})
 	if err != nil {
@@ -110,6 +113,13 @@ func Load(dataDir string, opts Options) (*World, error) {
 		Graph: g, Facilities: snapped, Depots: depots, LoadTime: loadTime, Flood: store, Driver: driver, Engine: engine,
 		Corridor: keeper, Triage: queue, Fleet: fleet,
 	}, nil
+}
+
+func orDefault(n, fallback int) int {
+	if n == 0 {
+		return fallback
+	}
+	return n
 }
 
 func facilityVertices(fs []facility.Facility) []int32 {

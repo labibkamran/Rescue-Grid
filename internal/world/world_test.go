@@ -55,6 +55,35 @@ func TestLoadStationsUnitsAtSnappedDepots(t *testing.T) {
 	}
 }
 
+func TestLoadSizesTheFleet(t *testing.T) {
+	tests := []struct {
+		name       string
+		opts       world.Options
+		ambulances int
+		boats      int
+	}{
+		{"defaults", world.Options{Seed: 1}, 20, 10},
+		{"chosen size", world.Options{Seed: 1, Ambulances: 3, Boats: 40}, 3, 40},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			w, err := world.Load(worldtest.WriteDir(t, worldtest.Bases), tt.opts)
+			if err != nil {
+				t.Fatalf("Load: %v", err)
+			}
+
+			kinds := map[string]int{}
+			for _, u := range w.Fleet.Units() {
+				kinds[u.Kind]++
+			}
+
+			if kinds["ambulance"] != tt.ambulances || kinds["boat"] != tt.boats {
+				t.Errorf("fleet %v, want %d ambulances and %d boats", kinds, tt.ambulances, tt.boats)
+			}
+		})
+	}
+}
+
 func TestLoadExplainsMissingDataFiles(t *testing.T) {
 	_, err := world.Load(t.TempDir(), world.Options{Seed: 1})
 
