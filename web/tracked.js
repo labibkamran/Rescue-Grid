@@ -1,9 +1,33 @@
 // Tracked routes: routes the server keeps valid as the flood changes. Each is drawn as a dashed line and listed with
 // its travel time and the flood version it was computed on; a "route" event from the server's stream redraws it in
-// place, which is how a route visibly bends around a road the moment it closes.
+// place, which is how a route visibly bends around a road the moment it closes. A re-routed route also flashes
+// (project document, Visualization): a wide glow over the new path fades out over FLASH_MS and its list row lights
+// up, so the change is noticed; both are skipped under prefers-reduced-motion.
 import { getJSON, sendJSON } from "./api.js";
 
 const TRACK_STYLE = { color: "#5f3dc4", weight: 4, opacity: 0.85, dashArray: "8 6" };
+const FLASH_STYLE = { color: "#fcc419", weight: 12, opacity: 0.9, interactive: false };
+const FLASH_MS = 1500;
+const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+function flash(map, path, item) {
+  if (calm.matches) return;
+  item.classList.remove("flash");
+  void item.offsetWidth;
+  item.classList.add("flash");
+  const glow = L.geoJSON(path, { style: FLASH_STYLE, interactive: false }).addTo(map);
+  const start = performance.now();
+  const fade = (now) => {
+    const left = 1 - (now - start) / FLASH_MS;
+    if (left <= 0) {
+      glow.remove();
+      return;
+    }
+    glow.setStyle({ opacity: FLASH_STYLE.opacity * left });
+    requestAnimationFrame(fade);
+  };
+  requestAnimationFrame(fade);
+}
 
 export function setupTracking(map, panel, events) {
   const list = panel.querySelector("#tracked-list");
@@ -47,7 +71,11 @@ export function setupTracking(map, panel, events) {
     return item;
   }
 
-  events.addEventListener("route", (e) => show(JSON.parse(e.data)));
+  events.addEventListener("route", (e) => {
+    const route = JSON.parse(e.data);
+    show(route);
+    if (route.reachable) flash(map, route.path, shown.get(route.id).item);
+  });
   getJSON("/api/routes").then((routes) => routes.forEach(show)).catch((err) => say(err.message));
 
   return {
