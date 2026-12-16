@@ -3,7 +3,9 @@
 // map: a vertex whose distance improves joins the frontier (yellow), an extracted vertex is settled (blue), and the
 // final path is drawn in green once the replay ends. The counters show the live heap size, the key just extracted
 // (the heap minimum) and the extraction and improvement counts, so O((V + E) log V) shows as numbers too. Split mode
-// runs Dijkstra and A* on the same query on two maps that pan and zoom together.
+// runs Dijkstra and A* on the same query on two maps that pan and zoom together. Changing the algorithm, vehicle or
+// step cap re-runs the last query, so the counters always match the form. The server records at most the chosen
+// number of steps; a cut replay says so when it ends, because the path drawn comes from the whole search.
 import { getJSON, latLonParam } from "./api.js";
 
 const KARACHI = [24.89, 67.07];
@@ -37,7 +39,7 @@ class Player {
   restart() {
     this.layer.clearLayers();
     this.markers = new Map();
-    Object.assign(this, { next: 0, extracted: 0, improved: 0, heap: 0, minKey: null });
+    Object.assign(this, { finished: false, next: 0, extracted: 0, improved: 0, heap: 0, minKey: null });
     this.show();
   }
 
@@ -45,7 +47,9 @@ class Player {
 
   advance(n) {
     for (let k = 0; k < n && !this.done; k++) this.apply(this.trace.steps[this.next++]);
-    if (this.done && this.trace) {
+    if (this.done && this.trace && !this.finished) {
+      this.finished = true;
+      if (this.trace.truncated) say(cutNotice(this.trace));
       const line = this.trace.path.coordinates.map(([lon, lat]) => [lat, lon]);
       L.polyline(line, { color: "#2f9e44", weight: 5 }).addTo(this.layer);
     }
@@ -99,6 +103,12 @@ class Player {
   }
 }
 
+function cutNotice(t) {
+  return `Replay stopped at the ${t.steps.length.toLocaleString()}-step recording cap. The search itself went on ` +
+    `to settle ${t.verticesExpanded.toLocaleString()} vertices, which is where the green path comes from. ` +
+    "Raise Steps recorded to watch all of it.";
+}
+
 const form = document.getElementById("viz-form");
 const say = (text) => { document.getElementById("viz-status").textContent = text; };
 const maps = [newMap("map-a"), newMap("map-b")];
@@ -107,6 +117,7 @@ document.getElementById("viz-counters").append(...boxes);
 const players = maps.map((map, i) => new Player(map, boxes[i]));
 const pins = maps.map((map) => L.layerGroup().addTo(map));
 let from = null;
+let to = null;
 let playing = false;
 
 function syncViews() {
@@ -130,7 +141,7 @@ function layout(split) {
   maps.forEach((map) => map.invalidateSize());
 }
 
-async function search(to) {
+async function search() {
   const algos = form.elements.algo.value === "split" ? ["dijkstra", "astar"] : [form.elements.algo.value];
   layout(algos.length === 2);
   say("Searching…");
@@ -149,6 +160,7 @@ function pick(e) {
   if (from && pins[0].getLayers().length === 2) {
     pins.forEach((layer) => layer.clearLayers());
     from = null;
+    to = null;
   }
   pins.forEach((layer) => L.circleMarker(e.latlng, { radius: 7, color: "#212529", fillOpacity: 1 }).addTo(layer));
   if (!from) {
@@ -156,7 +168,8 @@ function pick(e) {
     say("Now click the destination.");
     return;
   }
-  search(e.latlng);
+  to = e.latlng;
+  search();
 }
 
 function frame() {
@@ -187,4 +200,9 @@ document.getElementById("viz-reset").addEventListener("click", () => {
   players.forEach((p) => p.trace && p.restart());
 });
 maps.forEach((map) => map.on("click", pick));
+form.addEventListener("change", () => {
+  if (!to) return;
+  setPlaying(false);
+  search();
+});
 syncViews();
