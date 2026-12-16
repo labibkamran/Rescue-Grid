@@ -194,3 +194,7 @@ body.page { display: block; height: auto; padding: 24px; }
   from { background: #fff3bf; }
   to { background: transparent; }
 }
+.depot { background: #343a40; border: 2px solid; border-radius: 2px; box-sizing: border-box; }
+.depot.ambulance, .swatch.depot-key.ambulance { border-color: #2b8a3e; }
+.depot.boat, .swatch.depot-key.boat { border-color: #0b7285; }
+.swatch.depot-key { background: #343a40; border: 2px solid; border-radius: 2px; box-sizing: border-box; }

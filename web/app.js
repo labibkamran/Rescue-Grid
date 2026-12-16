@@ -1,5 +1,5 @@
-// Operations view: loads graph statistics, the engine's arterial road edges and facilities from the API and draws
-// them on a Leaflet map, then wires up the clock, flood, calls, fleet and route panels. One EventSource carries the
+// Operations view: loads graph statistics, the engine's arterial road edges, facilities and depots from the API and
+// draws them on a Leaflet map, then wires up the clock, flood, calls, fleet and route panels. One EventSource carries the
 // server's live updates to every panel; the browser reconnects it on its own after a dropped connection.
 import { getJSON } from "./api.js";
 import { setupCalls } from "./calls.js";
@@ -33,6 +33,19 @@ function showStats(stats) {
   }
 }
 
+const DEPOT_LABEL = { ambulance: "Ambulance station", boat: "Fire station (boats)" };
+
+function showDepots(depots) {
+  for (const d of depots) {
+    const icon = L.divIcon({ className: `depot ${d.kind}`, iconSize: [12, 12], iconAnchor: [6, 6] });
+    const tip = document.createElement("div");
+    const name = document.createElement("strong");
+    name.textContent = d.name;
+    tip.append(name, document.createElement("br"), DEPOT_LABEL[d.kind]);
+    L.marker([d.lat, d.lon], { icon, keyboard: false }).bindTooltip(tip).addTo(map);
+  }
+}
+
 function roadLayer(roads) {
   return L.geoJSON(roads, {
     interactive: false,
@@ -42,14 +55,15 @@ function roadLayer(roads) {
 
 async function main(supply) {
   try {
-    const [stats, roads] = await Promise.all([
-      getJSON("/api/graph/stats"), getJSON("/api/graph/roads"),
+    const [stats, roads, depots] = await Promise.all([
+      getJSON("/api/graph/stats"), getJSON("/api/graph/roads"), getJSON("/api/depots"),
     ]);
     showStats(stats);
     const arterials = roadLayer(roads).addTo(map);
     const overlays = { "Engine arterial roads": arterials, "Supply corridors between camps (MST)": supply };
     L.control.layers(null, overlays, { collapsed: false }).addTo(map);
     await setupFacilities(map, panel, events);
+    showDepots(depots);
   } catch (err) {
     document.getElementById("status").textContent = `Could not load data: ${err.message}`;
   }
