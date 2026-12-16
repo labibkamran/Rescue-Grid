@@ -1,8 +1,9 @@
 // Fleet panel and unit markers: each ambulance (A) and boat (B) is a small badge on the map, filled while busy, with
 // its current leg drawn as a dashed line. "unit_move" events replace a unit's state, so units follow their trips
-// without polling. The dispatch form runs one round now with the chosen method (which later scenario steps then use)
-// and shows its result beside greedy's objective on the same input; an "assignment" event is how the calls panel
-// learns a call was served.
+// without polling. The dispatch form runs one round now with the chosen method (which later scenario steps then use).
+// Every round, manual or from a scenario step, arrives as a "round" event and fills the round fields; LP rounds also
+// add to a session total of the LP's value beside what greedy would have scored on the same rounds, drawn as two
+// bars, so the LP's advantage builds up live. An "assignment" event is how the calls panel learns a call was served.
 import { getJSON, sendJSON } from "./api.js";
 
 const LABEL = { ambulance: "A", boat: "B" };
@@ -43,15 +44,33 @@ export function setupUnits(map, panel, events) {
     field("fleet", `${tally.idle} idle · ${tally.to_call} to call · ${tally.to_facility} to facility`);
   }
 
+  const session = { lp: 0, greedy: 0, rounds: 0 };
+
+  function showRound(round) {
+    field("sent", `${round.assignments.length} sent · ${round.unserved} left waiting`);
+    field("objective", `${round.objective.toFixed(0)} (greedy ${round.greedyObjective.toFixed(0)})`);
+    field("pivots", round.method === "lp" ? `${round.pivots} in ${round.solves} solve(s)` : "—");
+    field("runtime", `${round.runtimeMs.toFixed(1)} ms`);
+    if (round.method !== "lp" || round.assignments.length === 0) return;
+    session.lp += round.objective;
+    session.greedy += round.greedyObjective;
+    session.rounds++;
+    showSession();
+  }
+
+  function showSession() {
+    const top = Math.max(session.lp, session.greedy, 1);
+    panel.querySelector("[data-session=lp]").style.width = `${(100 * Math.max(session.lp, 0)) / top}%`;
+    panel.querySelector("[data-session=greedy]").style.width = `${(100 * Math.max(session.greedy, 0)) / top}%`;
+    const gap = session.greedy > 0 ? (100 * (session.lp - session.greedy)) / session.greedy : 0;
+    field("session", `${gap >= 0 ? "+" : ""}${gap.toFixed(1)}% over ${session.rounds} LP round(s)`);
+  }
+
   async function dispatchNow(event) {
     event.preventDefault();
     say("Dispatching…");
     try {
       const round = await sendJSON("POST", `/api/dispatch?method=${form.elements.method.value}`);
-      field("sent", `${round.assignments.length} sent · ${round.unserved} left waiting`);
-      field("objective", `${round.objective.toFixed(0)} (greedy ${round.greedyObjective.toFixed(0)})`);
-      field("pivots", round.method === "lp" ? `${round.pivots} in ${round.solves} solve(s)` : "—");
-      field("runtime", `${round.runtimeMs.toFixed(1)} ms`);
       say(`Later steps dispatch with ${round.method === "lp" ? "the LP" : "greedy"}.`);
     } catch (err) {
       say(err.message);
@@ -59,6 +78,7 @@ export function setupUnits(map, panel, events) {
   }
 
   events.addEventListener("unit_move", (e) => show(JSON.parse(e.data)));
+  events.addEventListener("round", (e) => showRound(JSON.parse(e.data)));
   form.addEventListener("submit", dispatchNow);
   getJSON("/api/units").then((all) => all.forEach(show)).catch((err) => say(err.message));
 }
