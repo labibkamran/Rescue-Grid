@@ -24,6 +24,8 @@ parses map data (`paulmach/osm`) and draws the map (Leaflet).
 
 ## Usage
 
+`make run` does both steps below: it builds the graph on first use, then starts the server.
+
 Build the road graph and facility list once from the OSM extract (about 2 seconds):
 
 ```sh
@@ -168,10 +170,10 @@ the file that makes it:
 ## Development
 
 ```sh
-gofmt -l .
-go vet ./...
-staticcheck ./...
-go test -race ./...
+make check     # gofmt, go vet, staticcheck, race tests with -short
+make test      # the full race suite, including the Karachi tests (about 3 minutes)
 ```
+
+CI (`.github/workflows/ci.yml`) runs the same checks and the full suite on every push.
 
 Coding rules for people and agents are in [AGENTS.md](AGENTS.md).
