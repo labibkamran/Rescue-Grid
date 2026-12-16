@@ -7,7 +7,9 @@
 // Events: each unit sent sends an "assignment" event and then a "unit_move" event with the unit's new state, and
 // after each scenario step every unit that moved sends a "unit_move" event, so the map follows units without polling.
 // A round that sent anyone ends with an "occupancy" event mapping every facility id to the people it holds, the same
-// count GET /api/facilities reports as occupied, so capacity bars fill as units are sent.
+// count GET /api/facilities reports as occupied, so capacity bars fill as units are sent. Every round, manual or
+// from a scenario step, then ends with a "round" event carrying the same body as POST /api/dispatch, so the page can
+// keep a running LP-against-greedy total.
 
 package api
 
@@ -64,11 +66,15 @@ func (s *Server) handleDispatch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.publishRound(res)
-	writeJSON(w, http.StatusOK, DispatchResponse{
+	writeJSON(w, http.StatusOK, dispatchResponse(res))
+}
+
+func dispatchResponse(res sim.RoundResult) DispatchResponse {
+	return DispatchResponse{
 		Method: res.Method, Assignments: append([]dispatch.Assignment{}, res.Assignments...), Objective: res.Objective,
 		GreedyObjective: res.GreedyObjective, Pivots: res.Pivots, Solves: res.Solves,
 		RuntimeMs: float64(res.Runtime.Microseconds()) / 1000, Unserved: len(res.Unserved),
-	})
+	}
 }
 
 func (s *Server) handleUnits(w http.ResponseWriter, _ *http.Request) {
@@ -103,11 +109,13 @@ func (s *Server) publishRound(res sim.RoundResult) {
 			s.publishUnit(units[i])
 		}
 	}
-	if len(res.Assignments) == 0 {
-		return
+	if len(res.Assignments) > 0 {
+		if err := s.Publish("occupancy", s.deps.Fleet.Occupancy()); err != nil {
+			slog.Warn("publish occupancy event", "err", err)
+		}
 	}
-	if err := s.Publish("occupancy", s.deps.Fleet.Occupancy()); err != nil {
-		slog.Warn("publish occupancy event", "err", err)
+	if err := s.Publish("round", dispatchResponse(res)); err != nil {
+		slog.Warn("publish round event", "err", err)
 	}
 }
 

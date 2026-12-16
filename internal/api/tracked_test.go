@@ -74,7 +74,7 @@ func TestTrackRejectsBadInput(t *testing.T) {
 	}
 }
 
-func TestPublishStepStreamsFloodThenReroutedRoutes(t *testing.T) {
+func TestPublishStepStreamsFloodThenTheRoundThenReroutedRoutes(t *testing.T) {
 	deps := testDeps(t)
 	s := api.New(deps)
 	srv := httptest.NewServer(s)
@@ -94,7 +94,10 @@ func TestPublishStepStreamsFloodThenReroutedRoutes(t *testing.T) {
 	if got := readEvent(t, stream); !strings.HasPrefix(got, "event: flood\n") || !strings.Contains(got, `"version":1`) {
 		t.Errorf("first event = %q, want flood version 1", got)
 	}
+	if got := readEvent(t, stream); !strings.HasPrefix(got, "event: round\n") {
+		t.Errorf("second event = %q, want the step's dispatch round", got)
+	}
 	if got := readEvent(t, stream); !strings.HasPrefix(got, "event: route\n") || !strings.Contains(got, `"travelTimeSec":1035`) {
-		t.Errorf("second event = %q, want route 1 slowed to 1035 s", got)
+		t.Errorf("third event = %q, want route 1 slowed to 1035 s", got)
 	}
 }

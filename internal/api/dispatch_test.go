@@ -107,3 +107,23 @@ func TestDispatchStreamsFacilityOccupancyAfterTheUnits(t *testing.T) {
 		t.Errorf("third event = %q, want the Civil hospital (id 0) holding 2 people", got)
 	}
 }
+
+func TestEveryRoundEndsWithItsObjectivesBesideGreedys(t *testing.T) {
+	s := api.New(testDeps(t))
+	srv := httptest.NewServer(s)
+	t.Cleanup(srv.Close)
+	stream := openStream(t, srv)
+	postCall(t, s, medicalCallAtCivil)
+	readEvent(t, stream)
+
+	do(t, s, http.MethodPost, "/api/dispatch", nil)
+
+	readEvent(t, stream)
+	readEvent(t, stream)
+	readEvent(t, stream)
+	got := readEvent(t, stream)
+	if !strings.HasPrefix(got, "event: round\n") || !strings.Contains(got, `"method":"lp"`) ||
+		!strings.Contains(got, `"greedyObjective":`) || !strings.Contains(got, `"unserved":0`) {
+		t.Errorf("fourth event = %q, want the LP round with its objective beside greedy's", got)
+	}
+}
