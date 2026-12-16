@@ -1,4 +1,4 @@
-// Model-based tests for MinHeap: random Push, DecreaseKey and PopMin sequences are mirrored on a plain map, and the
+// Model-based tests for MinHeap: random Push, DecreaseKey, Update, Remove and PopMin sequences are mirrored on a plain map, and the
 // heap must agree with the model after every operation. The benchmark pushes and pops 100,000 keys, O(n log n).
 
 package pq_test
@@ -30,7 +30,7 @@ func TestMinHeapAgreesWithModelUnderRandomOperations(t *testing.T) {
 
 	for step := range 20_000 {
 		id := int32(rng.IntN(n))
-		switch op := rng.IntN(3); {
+		switch op := rng.IntN(5); {
 		case op == 0 && !h.Contains(id):
 			key := rng.Float64() * 1000
 			h.Push(id, key)
@@ -45,6 +45,13 @@ func TestMinHeapAgreesWithModelUnderRandomOperations(t *testing.T) {
 				t.Fatalf("step %d: PopMin = (%d, %v), model minimum %v", step, got, key, want)
 			}
 			delete(model, got)
+		case op == 3 && h.Contains(id):
+			key := rng.Float64() * 1000
+			h.Update(id, key)
+			model[id] = key
+		case op == 4 && h.Contains(id):
+			h.Remove(id)
+			delete(model, id)
 		}
 		if h.Len() != len(model) {
 			t.Fatalf("step %d: Len = %d, model has %d", step, h.Len(), len(model))
@@ -83,6 +90,34 @@ func TestMinHeapDecreaseKeyMovesItemToFront(t *testing.T) {
 
 	if id != 2 || key != 5 || h.Key(2) != 5 {
 		t.Errorf("PeekMin = (%d, %v), want (2, 5)", id, key)
+	}
+}
+
+func TestMinHeapUpdateCanRaiseTheMinimumBehindOthers(t *testing.T) {
+	h := pq.NewMinHeap(3)
+	h.Push(0, 1)
+	h.Push(1, 2)
+	h.Push(2, 3)
+
+	h.Update(0, 10)
+	id, key := h.PeekMin()
+
+	if id != 1 || key != 2 || h.Key(0) != 10 {
+		t.Errorf("PeekMin = (%d, %v), want (1, 2)", id, key)
+	}
+}
+
+func TestMinHeapRemoveDropsOnlyThatItem(t *testing.T) {
+	h := pq.NewMinHeap(3)
+	h.Push(0, 1)
+	h.Push(1, 2)
+	h.Push(2, 3)
+
+	h.Remove(0)
+	id, key := h.PeekMin()
+
+	if h.Contains(0) || h.Len() != 2 || id != 1 || key != 2 {
+		t.Errorf("after Remove(0): Contains = %v, Len = %d, PeekMin = (%d, %v)", h.Contains(0), h.Len(), id, key)
 	}
 }
 
