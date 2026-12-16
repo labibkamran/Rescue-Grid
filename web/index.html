@@ -15,7 +15,7 @@
   <aside id="panel">
     <header>
       <h1>Rescue-Grid</h1>
-      <p class="subtitle">Karachi flood evacuation and dispatch · <a href="visualizer.html">Search visualizer</a> · <a href="structures.html">Heap and simplex</a> · <a href="bench.html">Benchmarks</a></p>
+      <p class="subtitle">Karachi flood evacuation and dispatch · <a href="visualizer.html">Search visualizer</a> · <a href="structures.html">Heap and simplex</a> · <a href="bench.html">Benchmarks</a> · <a href="scenarios.html">Scenario reports</a></p>
     </header>
     <section aria-labelledby="graph-heading">
       <h2 id="graph-heading">Road graph</h2>
@@ -64,6 +64,17 @@
         <dt>Stranded intersections</dt><dd data-flood="stranded">—</dd>
         <dt>Supply corridors</dt><dd data-flood="supply">—</dd>
       </dl>
+    </section>
+    <section aria-labelledby="reach-heading">
+      <h2 id="reach-heading">Hospital reach</h2>
+      <p id="reach-status" class="hint" role="status">Turn on “Minutes to nearest hospital” in the layer list.</p>
+      <div class="ramp" aria-hidden="true">
+        <span style="background:#2b8a3e"></span><span style="background:#74b816"></span>
+        <span style="background:#fab005"></span><span style="background:#f76707"></span>
+        <span style="background:#e03131"></span><span style="background:#a61e4d"></span>
+        <span style="background:#212529"></span>
+      </div>
+      <div class="ramp-labels"><span>5</span><span>10</span><span>15</span><span>20</span><span>30</span><span>30+</span><span>cut off</span></div>
     </section>
     <section aria-labelledby="calls-heading">
       <h2 id="calls-heading">Calls</h2>

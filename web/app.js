@@ -6,6 +6,7 @@ import { setupCalls } from "./calls.js";
 import { setupFacilities } from "./facilities.js";
 import { setupFlood } from "./flood.js";
 import { setupRouting } from "./routing.js";
+import { reachLayer } from "./reach.js";
 import { setupClock } from "./simclock.js";
 import { supplyLayer } from "./supply.js";
 import { setupTracking } from "./tracked.js";
@@ -53,14 +54,18 @@ function roadLayer(roads) {
   });
 }
 
-async function main(supply) {
+async function main(supply, reach) {
   try {
     const [stats, roads, depots] = await Promise.all([
       getJSON("/api/graph/stats"), getJSON("/api/graph/roads"), getJSON("/api/depots"),
     ]);
     showStats(stats);
     const arterials = roadLayer(roads).addTo(map);
-    const overlays = { "Engine arterial roads": arterials, "Supply corridors between camps (MST)": supply };
+    const overlays = {
+      "Engine arterial roads": arterials,
+      "Supply corridors between camps (MST)": supply,
+      "Minutes to nearest hospital": reach,
+    };
     L.control.layers(null, overlays, { collapsed: false }).addTo(map);
     await setupFacilities(map, panel, events);
     showDepots(depots);
@@ -76,4 +81,4 @@ setupFlood(map, panel, events);
 setupCalls(map, panel, events);
 setupUnits(map, panel, events);
 setupRouting(map, panel, setupTracking(map, panel, events));
-main(supplyLayer(map, panel, events));
+main(supplyLayer(map, panel, events), reachLayer(map, panel, events));

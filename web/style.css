@@ -198,3 +198,16 @@ body.page { display: block; height: auto; padding: 24px; }
 .depot.ambulance, .swatch.depot-key.ambulance { border-color: #2b8a3e; }
 .depot.boat, .swatch.depot-key.boat { border-color: #0b7285; }
 .swatch.depot-key { background: #343a40; border: 2px solid; border-radius: 2px; box-sizing: border-box; }
+.report-cards { grid-template-columns: 1fr; }
+.chart-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+.chart-pair figure { margin: 0; }
+.chart-pair figcaption { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+.chart-legend { font-size: 13px; margin: 4px 0 0; }
+.findings { font-size: 14px; padding-left: 18px; margin: 8px 0 14px; }
+.findings li { margin-bottom: 4px; }
+table.report { border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; width: 100%; }
+table.report th, table.report td { border-top: 1px solid var(--line); padding: 4px 8px; text-align: left; }
+table.report td.num { text-align: right; }
+.ramp, .ramp-labels { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.ramp span { height: 8px; border-radius: 2px; }
+.ramp-labels { font-size: 11px; color: var(--muted); text-align: center; margin-top: 2px; }
