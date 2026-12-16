@@ -60,6 +60,7 @@ karachi-map/           the OSM extract
 | `internal/graph` | CSR road graph, BFS/DFS, connected components, largest component | stdlib only |
 | `internal/geo` | Haversine distance, nearest-vertex lookup (grid index) | stdlib only |
 | `internal/facility` | Hospitals and relief camps: selection from OSM places, JSON file, snapping to vertices | `osmload`, `geo` |
+| `internal/depot` | Rescue unit bases: ambulance and fire stations from OSM places, JSON file, snapping to vertices | `osmload`, `geo` |
 | `internal/pq` | Own binary min-heap with DecreaseKey, own max-heap | stdlib only |
 | `internal/sorting` | Bubble, insertion, selection, merge, randomized quick, heap sort | stdlib only |
 | `internal/route` | Dijkstra (binary heap and O(V^2) array), A*, nearest-goal search, path reconstruction, step tracer | `graph`, `pq`, `geo` |
