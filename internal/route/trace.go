@@ -39,6 +39,10 @@ func (a *AStar) Trace(source, target int32, w Weight, maxSteps int) *Trace {
 	return a.searcher(target, w).traced(source, target, maxSteps)
 }
 
+func (l *Landmarks) Trace(source, target int32, w Weight, maxSteps int) *Trace {
+	return l.searcher(target, w).traced(source, target, maxSteps)
+}
+
 func (s *searcher) traced(source, target int32, maxSteps int) *Trace {
 	s.trace = &Trace{maxSteps: maxSteps}
 	s.trace.Tree = s.run(source, func(v int32) bool { return v == target })

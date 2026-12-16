@@ -61,8 +61,9 @@ func TestFullTracesMatchTheSearchCounters(t *testing.T) {
 
 	dijkstra := route.TraceDijkstra(g, 0, 399, w, 1<<20)
 	astar := route.NewAStar(g).Trace(0, 399, w, 1<<20)
+	alt := route.NewLandmarks(g, 4, route.BaseTime).Trace(0, 399, w, 1<<20)
 
-	for name, tr := range map[string]*route.Trace{"dijkstra": dijkstra, "astar": astar} {
+	for name, tr := range map[string]*route.Trace{"dijkstra": dijkstra, "astar": astar, "alt": alt} {
 		if extracts, improves := countSteps(tr); extracts != tr.Tree.Settled || improves != tr.Tree.Relaxed {
 			t.Errorf("%s: %d extracts, %d improves; want %d settled and %d relaxed", name, extracts, improves,
 				tr.Tree.Settled, tr.Tree.Relaxed)
@@ -71,6 +72,9 @@ func TestFullTracesMatchTheSearchCounters(t *testing.T) {
 	if astar.Tree.Settled >= dijkstra.Tree.Settled || astar.Tree.Dist[399] != dijkstra.Tree.Dist[399] {
 		t.Errorf("A* settled %d at cost %v, Dijkstra %d at %v; want fewer at the same cost",
 			astar.Tree.Settled, astar.Tree.Dist[399], dijkstra.Tree.Settled, dijkstra.Tree.Dist[399])
+	}
+	if alt.Tree.Dist[399] != dijkstra.Tree.Dist[399] {
+		t.Errorf("traced ALT cost %v, Dijkstra %v; want the same", alt.Tree.Dist[399], dijkstra.Tree.Dist[399])
 	}
 }
 

@@ -61,8 +61,11 @@ func farthest(dist []float64) int32 {
 func (l *Landmarks) Vertices() []int32 { return l.vertices }
 
 func (l *Landmarks) Search(source, target int32, w Weight) *Tree {
-	h := func(v int32) float64 { return l.bound(v, target) * heuristicSafety }
-	return newSearcher(l.g, w, h).run(source, func(v int32) bool { return v == target })
+	return l.searcher(target, w).run(source, func(v int32) bool { return v == target })
+}
+
+func (l *Landmarks) searcher(target int32, w Weight) *searcher {
+	return newSearcher(l.g, w, func(v int32) float64 { return l.bound(v, target) * heuristicSafety })
 }
 
 func (l *Landmarks) bound(v, t int32) float64 {
