@@ -4,7 +4,8 @@
 // corridor graph's density, at V' = 50 to 800. Dispatch runs LP and greedy at 5 to 30 units with twice as many calls
 // and 20 facilities. On Karachi: single-source Dijkstra on growing breadth-first balls of the road graph around the
 // city centre, the heap against the O(V^2) array version on balls of 2,000 to 16,000 vertices, A* against Dijkstra
-// on 50 fixed random queries of the whole graph, and re-routing 200 routes with 1, 2, 4 and 8 worker goroutines.
+// on 50 fixed random queries of the whole graph, re-routing 200 routes with 1, 2, 4 and 8 worker goroutines, and
+// D* Lite against A* after storm updates and local road closures (incremental.go).
 
 package main
 
@@ -61,9 +62,14 @@ func suite(dataDir string) ([]benchCase, error) {
 	if err != nil {
 		return nil, err
 	}
+	incremental, err := incrementalCases(g, dataDir)
+	if err != nil {
+		return nil, err
+	}
 	cases = append(cases, sss...)
-	return append(cases, pointToPointCase(g, "dijkstra"), pointToPointCase(g, "astar"), pointToPointCase(g, "alt"),
-		rerouteCase(g)), nil
+	cases = append(cases, pointToPointCase(g, "dijkstra"), pointToPointCase(g, "astar"), pointToPointCase(g, "alt"),
+		rerouteCase(g))
+	return append(cases, incremental...), nil
 }
 
 func sizes(ns ...int) []size {

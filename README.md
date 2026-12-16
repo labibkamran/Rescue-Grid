@@ -106,7 +106,7 @@ medical calls go to hospitals, the rest to relief camps, and calls left unserved
 ## Benchmarks
 
 ```sh
-go run ./cmd/bench             # about 2 minutes; writes bench/results.csv
+go run ./cmd/bench             # about 5 minutes; writes bench/results.csv
 go test -run '^$' -bench . ./internal/...
 ```
 
@@ -118,20 +118,36 @@ The committed [bench/results.csv](bench/results.csv) (Intel i5-1145G7, Go 1.25.5
 
 | Algorithm | Bound | Expected slope | Measured slope |
 |---|---|---|---|
-| Merge, randomized quick, heap sort (10^3 to 10^6) | n log n | 1 | 1.09, 1.05, 1.11 |
-| Insertion, selection, bubble sort (10^3 to 8·10^3) | n^2 | 2 | 1.97, 2.00, 2.16 |
-| Fixed-pivot vs randomized quicksort, sorted input | n^2 vs n log n | 2 vs 1 | 1.96 vs 1.02 |
+| Merge, randomized quick, heap sort (10^3 to 10^6) | n log n | 1 | 1.06, 1.07, 1.12 |
+| Insertion, selection, bubble sort (10^3 to 8·10^3) | n^2 | 2 | 2.01, 1.98, 2.12 |
+| Fixed-pivot vs randomized quicksort, sorted input | n^2 vs n log n | 2 vs 1 | 2.00 vs 1.04 |
 | Floyd-Warshall (V' = 50 to 800) | V^3 | 3 | 2.65 |
-| Johnson (V' = 50 to 800, E' = 16 V') | V E log V | 2 | 2.09 |
-| Dijkstra, all vertices of growing Karachi subgraphs | (V + E) log V | 1 | 1.11 |
-| Heap vs array Dijkstra, Karachi subgraphs of 2,000 to 16,000 vertices | (V + E) log V vs V^2 | 1 vs 2 | 1.08 vs 1.92 |
-| Re-routing 200 routes, 1 to 8 workers | 1 / workers | -1 | -0.75 (4.7x on 8) |
+| Johnson (V' = 50 to 800, E' = 16 V') | V E log V | 2 | 2.06 |
+| Dijkstra, all vertices of growing Karachi subgraphs | (V + E) log V | 1 | 1.10 |
+| Heap vs array Dijkstra, Karachi subgraphs of 2,000 to 16,000 vertices | (V + E) log V vs V^2 | 1 vs 2 | 1.10 vs 1.93 |
+| Re-routing 200 routes, 1 to 8 workers | 1 / workers | -1 | -0.78 (4.9x on 8) |
 
-Floyd-Warshall's slope is below 3 because fixed costs weigh more at small V'; its ratio to V^3 levels off (0.89 at
-400, 0.85 at 800). At 16,000 vertices the heap Dijkstra settles the ball in 3.4 ms and the array version in 319 ms;
-scaled by V^2 to the whole map, the array version would need about 52 s against the heap's measured 60 ms. LP
+Floyd-Warshall's slope is below 3 because fixed costs weigh more at small V'; its ratio to V^3 levels off (0.87 at
+400, 0.82 at 800). At 16,000 vertices the heap Dijkstra settles the ball in 3.5 ms and the array version in 304 ms;
+scaled by V^2 to the whole map, the array version would need about 50 s against the heap's measured 60 ms. LP
 dispatch at the document's size (30 units, 60 calls, 20 facilities) takes 0.1 to 0.9 s depending on the instance,
-against about 30 µs for greedy.
+against about 40 µs for greedy.
+
+Measured once on the whole Karachi graph:
+
+| Workload | Dijkstra | A* | ALT (16 landmarks) | D* Lite |
+|---|---|---|---|---|
+| 50 random point-to-point queries | 1.62 s | 1.53 s | 0.43 s | |
+| 10 trips through the 18 hours of an 80 mm/h storm | | 7.06 s | | 10.24 s |
+| 10 trips, each hit by 10 road closures of 300 m | | 4.00 s | | 1.49 s |
+
+A*'s straight-line bound is weak on Karachi: the fastest road (130 km/h) makes the bound small beside real travel
+times, so A* settles about 60% of Dijkstra's vertices. ALT's landmark bound settles about 11% and answers 3.8 times
+faster than A*, after about 3 s of preprocessing at server start. D* Lite repairs the previous answer instead of
+searching again, which pays when a change is local: after a blocked road it is 2.7 times faster than a fresh A*. Each
+hour of a storm, though, rain changes about half of all edge multipliers, so there is nothing local to repair and
+D* Lite, which searches without a heuristic, is slower than starting over. That is why the engine keeps the project
+document's design of recomputing affected routes with A* after each flood update.
 
 ## Scenario reports
 
