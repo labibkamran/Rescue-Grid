@@ -1,7 +1,9 @@
 // Flood panel and overlay: switches the rain source through /api/flood/mode and redraws flooded roads (orange slow,
 // red closed) and stranded roads no ambulance can reach (grey, underneath) whenever the server's event stream
 // announces a new flood version. The canvas renderer paints in insertion order, so stranded roads are re-added first
-// to stay underneath. Responses can arrive out of order, so a layer older than the one shown is ignored.
+// to stay underneath. Responses can arrive out of order, so a layer older than the one shown is ignored. The returned
+// controls let the storm timeline show a past step's flooded roads (live redraws pause meanwhile, and stranded roads,
+// which the timeline does not keep, are hidden) and go back to live.
 import { getJSON, sendJSON } from "./api.js";
 
 const FLOOD_STYLE = {
@@ -17,9 +19,11 @@ export function setupFlood(map, panel, events) {
   const floodLayer = L.geoJSON(null, { interactive: false, style }).addTo(map);
   let shownVersion = -1;
 
+  let past = false;
+
   async function refreshLayer() {
     const [flood, stranded] = await Promise.all([getJSON("/api/flood"), getJSON("/api/zones/stranded")]);
-    if (flood.version <= shownVersion) return;
+    if (past || flood.version <= shownVersion) return;
     shownVersion = flood.version;
     strandedLayer.clearLayers().addData(stranded.roads);
     floodLayer.clearLayers().addData(flood.roads);
@@ -49,6 +53,19 @@ export function setupFlood(map, panel, events) {
     showModeFields(form);
     return refreshLayer();
   }).catch((err) => say(panel, err.message));
+
+  return {
+    showPast(roads) {
+      past = true;
+      strandedLayer.clearLayers();
+      floodLayer.clearLayers().addData(roads);
+    },
+    showLive() {
+      past = false;
+      shownVersion = -1;
+      refreshLayer().catch((err) => say(panel, err.message));
+    },
+  };
 }
 
 function modeRequest(form) {

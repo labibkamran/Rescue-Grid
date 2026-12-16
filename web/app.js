@@ -9,6 +9,7 @@ import { setupRouting } from "./routing.js";
 import { reachLayer } from "./reach.js";
 import { setupClock } from "./simclock.js";
 import { supplyLayer } from "./supply.js";
+import { setupTimeline } from "./timeline.js";
 import { setupTracking } from "./tracked.js";
 import { setupUnits } from "./units.js";
 
@@ -77,7 +78,7 @@ async function main(supply, reach) {
 const panel = document.getElementById("panel");
 const events = new EventSource("/api/events");
 setupClock(panel, events);
-setupFlood(map, panel, events);
+setupTimeline(map, events, setupFlood(map, panel, events));
 setupCalls(map, panel, events);
 setupUnits(map, panel, events);
 setupRouting(map, panel, setupTracking(map, panel, events));

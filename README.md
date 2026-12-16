@@ -46,6 +46,8 @@ Four pages:
 
 - http://127.0.0.1:8080/ is the operations view: flooded roads, stranded areas, calls by urgency, ambulances and boats
   on their trips, tracked routes and the supply-corridor layer, with controls for the rain source and dispatch method.
+  A storm timeline under the map charts closed roads and waiting calls per step; drag it back to see an earlier
+  step's flooded roads, then press Live to return.
 - http://127.0.0.1:8080/visualizer.html replays a Dijkstra, A* or ALT (A* with landmarks) search step by step, or two
   side by side.
 - http://127.0.0.1:8080/structures.html replays the triage heap (insert, sift up, extract, sift down) and the simplex
