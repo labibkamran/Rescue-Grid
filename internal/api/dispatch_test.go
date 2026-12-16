@@ -76,3 +76,34 @@ func TestPublishStepStreamsMovedUnits(t *testing.T) {
 		t.Errorf("event after flood = %q, want boat 1 idle at vertex 0", got)
 	}
 }
+
+func TestFacilitiesReportPeopleSentToThem(t *testing.T) {
+	s := api.New(testDeps(t))
+	postCall(t, s, medicalCallAtCivil)
+	var before, after []api.FacilityResponse
+
+	get(t, s, "/api/facilities", &before)
+	do(t, s, http.MethodPost, "/api/dispatch", nil)
+	get(t, s, "/api/facilities", &after)
+
+	if len(before) != 1 || before[0].Occupied != 0 || len(after) != 1 || after[0].Occupied != 2 {
+		t.Errorf("occupied before %+v, after %+v; want 0 then the 2 people of the medical call", before, after)
+	}
+}
+
+func TestDispatchStreamsFacilityOccupancyAfterTheUnits(t *testing.T) {
+	s := api.New(testDeps(t))
+	srv := httptest.NewServer(s)
+	t.Cleanup(srv.Close)
+	stream := openStream(t, srv)
+	postCall(t, s, medicalCallAtCivil)
+	readEvent(t, stream)
+
+	do(t, s, http.MethodPost, "/api/dispatch", nil)
+
+	readEvent(t, stream)
+	readEvent(t, stream)
+	if got := readEvent(t, stream); got != "event: occupancy\ndata: {\"0\":2}\n" {
+		t.Errorf("third event = %q, want the Civil hospital (id 0) holding 2 people", got)
+	}
+}

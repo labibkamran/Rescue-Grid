@@ -249,3 +249,17 @@ func TestNewFleetNeedsABaseForEachKindOfUnit(t *testing.T) {
 		t.Error("stationed boats with no relief camp, want an error")
 	}
 }
+
+func TestOccupancyCountsPeopleSentToEachFacility(t *testing.T) {
+	f := newFleet(t, 50, sim.FleetConfig{Seed: 1, Ambulances: 1, Boats: 1})
+	before := f.fleet.Occupancy()
+
+	f.dispatch(t, sim.MethodLP, []triage.Call{medicalAt2, deepAt3}, f.dry)
+
+	if want := map[int]int{100: 0, 200: 0}; !reflect.DeepEqual(before, want) {
+		t.Errorf("occupancy before dispatch = %v, want %v", before, want)
+	}
+	if got, want := f.fleet.Occupancy(), map[int]int{100: 2, 200: 8}; !reflect.DeepEqual(got, want) {
+		t.Errorf("occupancy after dispatch = %v, want %v: 2 people to the hospital, 8 to the camp", got, want)
+	}
+}

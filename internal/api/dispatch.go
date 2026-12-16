@@ -6,6 +6,8 @@
 //
 // Events: each unit sent sends an "assignment" event and then a "unit_move" event with the unit's new state, and
 // after each scenario step every unit that moved sends a "unit_move" event, so the map follows units without polling.
+// A round that sent anyone ends with an "occupancy" event mapping every facility id to the people it holds, the same
+// count GET /api/facilities reports as occupied, so capacity bars fill as units are sent.
 
 package api
 
@@ -100,6 +102,12 @@ func (s *Server) publishRound(res sim.RoundResult) {
 		if i := slices.IndexFunc(units, func(u sim.UnitView) bool { return u.ID == a.UnitID }); i >= 0 {
 			s.publishUnit(units[i])
 		}
+	}
+	if len(res.Assignments) == 0 {
+		return
+	}
+	if err := s.Publish("occupancy", s.deps.Fleet.Occupancy()); err != nil {
+		slog.Warn("publish occupancy event", "err", err)
 	}
 }
 

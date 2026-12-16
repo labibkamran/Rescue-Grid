@@ -9,7 +9,7 @@
 // idle). Before solving, a BFS over the roads each vehicle can use (graph.Reachable, about 12 ms on Karachi) runs from
 // every distinct idle unit position, one goroutine each, bounded by the fleet size, and marks the calls it misses
 // unreachable for that unit; the real route then always exists. A facility's room is reserved when a unit is sent,
-// so no camp or hospital is overfilled. The greedy objective on the same table is reported beside the chosen
+// so no camp or hospital is overfilled; Occupancy reports the people each holds, reservations included. The greedy objective on the same table is reported beside the chosen
 // method's so the two can be compared on every round.
 //
 // Advance moves every busy unit along its leg by one step of simulated time. A unit finishes at most one leg per step,
@@ -155,6 +155,16 @@ func (f *Fleet) Units() []UnitView {
 		views[i] = f.view(u)
 	}
 	return views
+}
+
+func (f *Fleet) Occupancy() map[int]int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	occupied := make(map[int]int, len(f.facilities))
+	for i, fac := range f.facilities {
+		occupied[fac.ID] = fac.Capacity - f.room[i]
+	}
+	return occupied
 }
 
 func (f *Fleet) view(u fleetUnit) UnitView {

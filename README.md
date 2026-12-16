@@ -60,7 +60,7 @@ need an internet connection.
 |---|---|
 | `GET /api/graph/stats` | Vertex, edge, component and facility counts, load time, bounding box |
 | `GET /api/graph/roads` | Arterial roads as GeoJSON |
-| `GET /api/facilities` | Hospitals and relief camps |
+| `GET /api/facilities` | Hospitals and relief camps, with the people each holds (`occupied`) |
 | `GET /api/route?from=lat,lon&to=lat,lon&algo=astar\|dijkstra&vehicle=car\|ambulance\|boat` | Fastest route on the current flood state |
 | `GET /api/route/nearest?from=lat,lon&kind=hospital\|camp&vehicle=...` | Route to the nearest reachable facility |
 | `GET /api/route/trace?from=...&to=...&algo=...&vehicle=...&maxSteps=20000` | The search as ordered extract and improve events with heap key and size, for the visualizer |

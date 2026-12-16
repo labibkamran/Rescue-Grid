@@ -104,8 +104,18 @@ func (s *Server) handleGraphStats(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, s.stats)
 }
 
+type FacilityResponse struct {
+	facility.Facility
+	Occupied int `json:"occupied"`
+}
+
 func (s *Server) handleFacilities(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, http.StatusOK, s.deps.Facilities)
+	occupied := s.deps.Fleet.Occupancy()
+	out := make([]FacilityResponse, len(s.deps.Facilities))
+	for i, f := range s.deps.Facilities {
+		out[i] = FacilityResponse{Facility: f, Occupied: occupied[f.ID]}
+	}
+	writeJSON(w, http.StatusOK, out)
 }
 
 func computeStats(d Deps) GraphStats {
