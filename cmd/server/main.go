@@ -65,7 +65,7 @@ func run(ctx context.Context, cfg config) error {
 		return err
 	}
 	deps := api.Deps{
-		Graph: w.Graph, Facilities: w.Facilities, LoadTime: w.LoadTime, Flood: w.Flood, Driver: w.Driver,
+		Graph: w.Graph, Facilities: w.Facilities, Depots: w.Depots, LoadTime: w.LoadTime, Flood: w.Flood, Driver: w.Driver,
 		Engine: w.Engine, Corridor: w.Corridor, Triage: w.Triage, Fleet: w.Fleet, BenchFile: cfg.benchFile,
 	}
 	server := api.New(deps)

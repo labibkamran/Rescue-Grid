@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/labibkamran/Rescue-Grid/internal/depot"
 	"github.com/labibkamran/Rescue-Grid/internal/facility"
 	"github.com/labibkamran/Rescue-Grid/internal/flood"
 	"github.com/labibkamran/Rescue-Grid/internal/geo"
@@ -22,6 +23,7 @@ import (
 type Deps struct {
 	Graph      *graph.Graph
 	Facilities []facility.Facility
+	Depots     []depot.Depot
 	LoadTime   time.Duration
 	Flood      *flood.Store
 	Driver     *sim.FloodDriver
@@ -69,6 +71,7 @@ func New(deps Deps) *Server {
 	}
 	s.mux.HandleFunc("GET /api/graph/stats", s.handleGraphStats)
 	s.mux.HandleFunc("GET /api/facilities", s.handleFacilities)
+	s.mux.HandleFunc("GET /api/depots", s.handleDepots)
 	s.mux.HandleFunc("GET /api/graph/roads", s.handleRoads)
 	s.mux.HandleFunc("GET /api/route", s.handleRoute)
 	s.mux.HandleFunc("GET /api/route/nearest", s.handleNearest)
@@ -116,6 +119,10 @@ func (s *Server) handleFacilities(w http.ResponseWriter, _ *http.Request) {
 		out[i] = FacilityResponse{Facility: f, Occupied: occupied[f.ID]}
 	}
 	writeJSON(w, http.StatusOK, out)
+}
+
+func (s *Server) handleDepots(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, append([]depot.Depot{}, s.deps.Depots...))
 }
 
 func computeStats(d Deps) GraphStats {

@@ -6,10 +6,12 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"testing"
 	"time"
 
 	"github.com/labibkamran/Rescue-Grid/internal/api"
+	"github.com/labibkamran/Rescue-Grid/internal/depot"
 	"github.com/labibkamran/Rescue-Grid/internal/facility"
 	"github.com/labibkamran/Rescue-Grid/internal/flood"
 	"github.com/labibkamran/Rescue-Grid/internal/geo"
@@ -103,5 +105,28 @@ func TestFacilitiesListsHospitalsAndCamps(t *testing.T) {
 
 	if code != http.StatusOK || len(fs) != 1 || fs[0].Name != "Civil" || fs[0].Kind != facility.Hospital {
 		t.Errorf("GET /api/facilities = %d %+v, want 200 with Civil hospital", code, fs)
+	}
+}
+
+func TestDepotsListsWhereUnitsAreBased(t *testing.T) {
+	deps := testDeps(t)
+	deps.Depots = []depot.Depot{{ID: 3, Kind: depot.Boat, Name: "Fire Station", Lat: 24.86, Lon: 67.01, Vertex: 1}}
+	var ds []depot.Depot
+
+	code := get(t, api.New(deps), "/api/depots", &ds)
+
+	want := []depot.Depot{{ID: 3, Kind: depot.Boat, Name: "Fire Station", Lat: 24.86, Lon: 67.01}}
+	if code != http.StatusOK || !reflect.DeepEqual(ds, want) {
+		t.Errorf("GET /api/depots = %d %+v, want 200 %+v", code, ds, want)
+	}
+}
+
+func TestDepotsIsAnEmptyListWithoutDepots(t *testing.T) {
+	rec := httptest.NewRecorder()
+
+	api.New(testDeps(t)).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/depots", nil))
+
+	if rec.Code != http.StatusOK || rec.Body.String() != "[]\n" {
+		t.Errorf("GET /api/depots = %d %q, want 200 []", rec.Code, rec.Body.String())
 	}
 }
