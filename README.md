@@ -49,7 +49,8 @@ Four pages:
 - http://127.0.0.1:8080/bench.html charts the last benchmark run against the theoretical bounds.
 
 Runs are reproducible: calls and fleet come from `-seed` (default 1), and the 2020 and 2022 replays read rain cached
-in `data/replay/`, so they work offline.
+in `data/replay/`, so they work offline. Leaflet is bundled in `web/vendor/leaflet/`; only the background map tiles
+need an internet connection.
 
 ## API
 
