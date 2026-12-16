@@ -161,3 +161,13 @@ body.page { display: block; height: auto; padding: 24px; }
 .swatch.mark-new { background: #b2f2bb; border-radius: 3px; }
 .swatch.mark-swap { background: #ffd8a8; border-radius: 3px; }
 .swatch.mark-out { background: #ffc9c9; border-radius: 3px; }
+.facilities { list-style: none; padding: 0; margin: 0; font-size: 13px; }
+.facilities li { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; margin-bottom: 8px; }
+.facilities .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.facilities .bar { grid-column: 1 / -1; }
+.bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.bar span { display: block; height: 100%; background: #2f9e44; }
+.bar span.full { background: #e03131; }
+.facility-tip { min-width: 160px; }
+.facility-tip .bar { margin-top: 4px; }
+.swatch.full { background: #fff; border: 3px solid #e03131; }
