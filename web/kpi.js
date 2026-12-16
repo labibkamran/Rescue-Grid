@@ -1,6 +1,7 @@
 // KPI strip: the handful of numbers a control room watches, laid across the top of the map. It shows the newest
 // scenario step from the storm timeline (simulated time, rain source, calls waiting, units busy, units sent that
-// step, closed and slow roads), so it costs no request of its own and moves exactly when the timeline does.
+// step, closed and slow roads), so it costs no request of its own and moves exactly when the timeline does. The
+// strip stays on one row; on a narrow map a long value is cut short and its full text kept as the tooltip.
 const TILES = [
   ["clock", "Sim time"],
   ["source", "Rain"],
@@ -27,7 +28,10 @@ export function setupKPIs(map) {
   L.DomEvent.disableClickPropagation(strip);
   L.DomEvent.disableScrollPropagation(strip);
 
-  const set = (key, text) => { strip.querySelector(`[data-kpi="${key}"]`).textContent = text; };
+  const set = (key, text) => {
+    const value = strip.querySelector(`[data-kpi="${key}"]`);
+    value.textContent = value.title = text;
+  };
   return function show(entry) {
     if (!entry) return;
     set("clock", new Date(entry.simTime).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }));
