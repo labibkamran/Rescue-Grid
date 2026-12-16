@@ -2,14 +2,14 @@
 // closed roads in red and calls waiting in orange, each scaled to its own peak, with a slider to scrub back through
 // the storm. Picking a past step redraws that step's flooded roads (GET /api/timeline/{step}/roads) through the flood
 // module's controls; Live, or dragging back to the newest step, returns to the live map. The timeline reloads after
-// every flood event and stays on the newest step while live. It is a Leaflet control, so map drags and wheel zooms
-// stop at its edge.
+// every flood event and stays on the newest step while live, handing that newest step to onLatest (the KPI strip).
+// It is a Leaflet control, so map drags and wheel zooms stop at its edge.
 import { getJSON } from "./api.js";
 
 const SVG = "http://www.w3.org/2000/svg";
 const W = 600, H = 44;
 
-export function setupTimeline(map, events, flood) {
+export function setupTimeline(map, events, flood, onLatest) {
   const box = L.DomUtil.create("div", "timeline");
   box.innerHTML = `
     <div class="timeline-head">
@@ -35,6 +35,7 @@ export function setupTimeline(map, events, flood) {
 
   async function reload() {
     entries = (await getJSON("/api/timeline")).entries;
+    onLatest(entries.at(-1));
     slider.max = Math.max(entries.length - 1, 0);
     if (following) slider.value = slider.max;
     draw();

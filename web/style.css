@@ -1,14 +1,52 @@
-/* Layout and theme for the operations view: full-height map with a fixed side panel. */
+/* Layout and theme for every page. The report pages use the light tokens in :root; the operations view sets
+   body.control-room, which swaps in dark tokens and dims the map tiles with a CSS filter (no second tile source, so
+   the offline and attribution rules stay the same). Components read the tokens, never fixed colours, so one rule
+   serves both themes. */
 :root {
   --ink: #1d2433;
   --muted: #5b6475;
   --line: #e3e6ec;
   --panel: #fbfbfc;
+  --surface: #fff;
+  --hover: #f1f3f5;
+  --control-line: #c5cad3;
+  --overlay: rgb(255 255 255 / 0.94);
+  --accent: #1971c2;
+  --warn: #e8590c;
   --hospital: #862e9c;
   --danger: #c92a2a;
   --camp: #1864ab;
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   color: var(--ink);
+}
+
+body.control-room {
+  --ink: #e4e8f0;
+  --muted: #8d96aa;
+  --line: #263044;
+  --panel: #111827;
+  --surface: #1a2335;
+  --hover: #24304a;
+  --control-line: #34405a;
+  --overlay: rgb(17 24 39 / 0.92);
+  --accent: #4dabf7;
+  --warn: #ff922b;
+  --danger: #ff6b6b;
+  color: var(--ink);
+  background: #0b1120;
+  color-scheme: dark;
+}
+.control-room .leaflet-container { background: #0b1120; }
+.control-room .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.8) contrast(0.85) saturate(0.5); }
+.control-room .leaflet-control-layers, .control-room .leaflet-bar a, .control-room .leaflet-control-attribution {
+  background: var(--overlay); color: var(--ink); border-color: var(--line);
+}
+.control-room .leaflet-control-attribution a { color: var(--accent); }
+.control-room .leaflet-bar a:hover { background: var(--hover); }
+.control-room #panel section { border-top: 1px solid var(--line); }
+.control-room #panel a { color: var(--accent); }
+.control-room select, .control-room input:not([type="radio"]):not([type="range"]) {
+  background: var(--surface); color: var(--ink); border: 1px solid var(--control-line); border-radius: 4px;
 }
 
 * { box-sizing: border-box; }
@@ -17,7 +55,7 @@ body {
   margin: 0;
   height: 100vh;
   display: grid;
-  grid-template-columns: 1fr 320px;
+  grid-template-columns: 1fr 340px;
 }
 
 #map { height: 100vh; }
@@ -32,6 +70,7 @@ body {
 
 h1 { font-size: 20px; margin: 0; }
 h2 { font-size: 13px; margin: 24px 0 8px; color: var(--muted); font-weight: 600; }
+.control-room #panel h2 { margin-top: 14px; }
 .subtitle { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
 
 .stats {
@@ -81,14 +120,14 @@ button {
   font: inherit;
   font-size: 13px;
   padding: 6px 10px;
-  border: 1px solid #c5cad3;
+  border: 1px solid var(--control-line);
   border-radius: 6px;
-  background: #fff;
+  background: var(--surface);
   color: var(--ink);
   cursor: pointer;
 }
-button:hover { background: #f1f3f5; }
-button:focus-visible { outline: 2px solid #1971c2; outline-offset: 1px; }
+button:hover { background: var(--hover); }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 button.quiet { border-color: transparent; color: var(--muted); }
 .hint { font-size: 13px; color: var(--muted); margin: 0 0 10px; min-height: 1.3em; }
 .stats dd { overflow-wrap: anywhere; }
@@ -191,7 +230,7 @@ body.page { display: block; height: auto; padding: 24px; }
 }
 .tracked li.flash { animation: route-flash 1.5s ease-out; }
 @keyframes route-flash {
-  from { background: #fff3bf; }
+  from { background: rgb(250 176 5 / 0.35); }
   to { background: transparent; }
 }
 .depot { background: #343a40; border: 2px solid; border-radius: 2px; box-sizing: border-box; }
@@ -216,20 +255,32 @@ table.report td.num, table.report th.num { text-align: right; }
 .versus .bar { height: 8px; }
 .versus .bar span { width: 0; background: #1971c2; transition: width 0.4s ease-out; }
 .versus .bar span.greedy { background: #adb5bd; }
-.timeline { width: min(640px, calc(100vw - 380px)); background: rgb(255 255 255 / 0.94); border: 1px solid var(--line);
+.timeline { width: min(640px, calc(100vw - 400px)); background: var(--overlay); border: 1px solid var(--line);
   border-radius: 8px; padding: 8px 10px; box-shadow: 0 2px 10px rgb(0 0 0 / 0.12); font-size: 12px; }
 .timeline-head { display: flex; align-items: center; gap: 8px; }
 .timeline-label { flex: 1; color: var(--muted); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis;
   white-space: nowrap; }
 .timeline-live { padding: 2px 10px; font-size: 12px; }
-.timeline-live:disabled { color: #2f9e44; border-color: #b2f2bb; cursor: default; }
+.timeline-live:disabled { color: #51cf66; border-color: #2b8a3e; cursor: default; }
 .timeline-chart { display: block; width: 100%; height: 44px; margin-top: 6px; }
 .timeline-chart polyline { fill: none; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .timeline-chart .closed { stroke: #e03131; }
 .timeline-chart .waiting { stroke: #f08c00; }
-.timeline-chart .cursor { stroke: #1d2433; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.timeline-chart .cursor { stroke: var(--ink); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .timeline-slider { width: 100%; margin: 2px 0 0; }
 .timeline-key { color: var(--muted); display: flex; align-items: center; gap: 4px; }
 .timeline-key .key { width: 10px; height: 3px; display: inline-block; margin-left: 6px; }
 .timeline-key .key.closed { background: #e03131; }
 .timeline-key .key.waiting { background: #f08c00; }
+.kpi-strip { position: absolute; z-index: 800; top: 10px; left: 54px; max-width: calc(100% - 340px);
+  display: flex; flex-wrap: wrap; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 8px;
+  overflow: hidden; box-shadow: 0 4px 16px rgb(0 0 0 / 0.35); }
+.kpi { display: grid; gap: 2px; padding: 6px 12px; background: var(--overlay); min-width: 84px; }
+.kpi-title { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.kpi-value { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.kpi-closed .kpi-value { color: var(--danger); }
+.kpi-slow .kpi-value { color: var(--warn); }
+.kpi-strip.alert .kpi-waiting .kpi-value { color: var(--warn); }
+@media (max-width: 720px) {
+  .kpi-strip { position: static; max-width: none; border-radius: 0; }
+}

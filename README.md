@@ -44,8 +44,10 @@ go run ./cmd/server            # -tick 2s: wall time per simulated hour of rain 
 
 Five pages:
 
-- http://127.0.0.1:8080/ is the operations view: flooded roads, stranded areas, calls by urgency, ambulances and boats
-  on their trips, tracked routes and the supply-corridor layer, with controls for the rain source and dispatch method.
+- http://127.0.0.1:8080/ is the operations view, a dark control-room map: flooded roads, stranded areas, calls by
+  urgency, ambulances and boats on their trips, tracked routes and the supply-corridor layer, with controls for the
+  rain source and dispatch method. A strip across the top shows simulated time, calls waiting, units busy and closed
+  roads at the newest step.
   A storm timeline under the map charts closed roads and waiting calls per step; drag it back to see an earlier
   step's flooded roads, then press Live to return.
 - http://127.0.0.1:8080/visualizer.html replays a Dijkstra, A* or ALT (A* with landmarks) search step by step, or two

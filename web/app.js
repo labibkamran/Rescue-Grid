@@ -2,6 +2,7 @@
 // draws them on a Leaflet map, then wires up the clock, flood, calls, fleet and route panels. One EventSource carries the
 // server's live updates to every panel; the browser reconnects it on its own after a dropped connection.
 import { getJSON } from "./api.js";
+import { setupKPIs } from "./kpi.js";
 import { setupCalls } from "./calls.js";
 import { setupFacilities } from "./facilities.js";
 import { setupFlood } from "./flood.js";
@@ -51,7 +52,7 @@ function showDepots(depots) {
 function roadLayer(roads) {
   return L.geoJSON(roads, {
     interactive: false,
-    style: (feature) => ({ color: "#3b5bdb", opacity: 0.55, weight: ROAD_WEIGHT[feature.properties.class] }),
+    style: (feature) => ({ color: "#748ffc", opacity: 0.5, weight: ROAD_WEIGHT[feature.properties.class] }),
   });
 }
 
@@ -78,7 +79,7 @@ async function main(supply, reach) {
 const panel = document.getElementById("panel");
 const events = new EventSource("/api/events");
 setupClock(panel, events);
-setupTimeline(map, events, setupFlood(map, panel, events));
+setupTimeline(map, events, setupFlood(map, panel, events), setupKPIs(map));
 setupCalls(map, panel, events);
 setupUnits(map, panel, events);
 setupRouting(map, panel, setupTracking(map, panel, events));
