@@ -18,7 +18,7 @@ func TestSelectAppliesFacilityRule(t *testing.T) {
 		want  []facility.Kind
 	}{
 		{"hospital campus", osmload.Place{Amenity: "hospital", Name: "Civil", IsArea: true}, []facility.Kind{facility.Hospital}},
-		{"emergency hospital node", osmload.Place{Amenity: "hospital", Name: "Jinnah", Emergency: true}, []facility.Kind{facility.Hospital}},
+		{"emergency hospital node", osmload.Place{Amenity: "hospital", Name: "Jinnah", Emergency: "yes"}, []facility.Kind{facility.Hospital}},
 		{"school campus becomes camp", osmload.Place{Amenity: "school", Name: "Govt School", IsArea: true}, []facility.Kind{facility.Camp}},
 		{"point hospital without emergency", osmload.Place{Amenity: "hospital", Name: "Dental Hospital"}, nil},
 		{"point school", osmload.Place{Amenity: "school", Name: "Tuition Centre"}, nil},

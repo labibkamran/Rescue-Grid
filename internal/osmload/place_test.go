@@ -21,7 +21,10 @@ func TestPlaceFromNode(t *testing.T) {
 	}{
 		{"hospital", osm.Tags{{Key: "amenity", Value: "hospital"}, {Key: "name", Value: "Civil Hospital"}}, true},
 		{"school", osm.Tags{{Key: "amenity", Value: "school"}}, true},
+		{"fire station", osm.Tags{{Key: "amenity", Value: "fire_station"}}, true},
+		{"ambulance station", osm.Tags{{Key: "emergency", Value: "ambulance_station"}}, true},
 		{"clinic is not a facility", osm.Tags{{Key: "amenity", Value: "clinic"}}, false},
+		{"defibrillator is not a station", osm.Tags{{Key: "emergency", Value: "defibrillator"}}, false},
 		{"untagged node", nil, false},
 	}
 	for _, tt := range tests {
@@ -40,7 +43,7 @@ func TestPlaceFromNodeKeepsIdentityAndEmergencyTag(t *testing.T) {
 
 	p, ok := osmload.PlaceFromNode(&osm.Node{ID: 42, Lat: 24.85, Lon: 67.04, Tags: tags})
 
-	want := osmload.Place{OSMID: 42, Amenity: "hospital", Name: "Jinnah", Point: geo.Point{Lat: 24.85, Lon: 67.04}, Emergency: true}
+	want := osmload.Place{OSMID: 42, Amenity: "hospital", Name: "Jinnah", Point: geo.Point{Lat: 24.85, Lon: 67.04}, Emergency: "yes"}
 	if !ok || p != want {
 		t.Errorf("place = %+v, want %+v", p, want)
 	}
@@ -87,8 +90,11 @@ func TestLoadPlacesReadsKarachiFacilities(t *testing.T) {
 	counts := map[string]int{}
 	for _, p := range places {
 		counts[p.Amenity]++
+		if p.Emergency == "ambulance_station" {
+			counts["ambulance_station"]++
+		}
 	}
-	if counts["hospital"] != 887 || counts["school"] != 1319 {
-		t.Errorf("counts = %v, want 887 hospitals and 1319 schools (pyosmium count)", counts)
+	if counts["hospital"] != 887 || counts["school"] != 1319 || counts["fire_station"] != 15 || counts["ambulance_station"] != 20 {
+		t.Errorf("counts = %v, want 887 hospitals, 1319 schools, 15 fire and 20 ambulance stations", counts)
 	}
 }

@@ -49,7 +49,7 @@ func Select(places []osmload.Place) []Facility {
 
 func kindOf(p osmload.Place) (Kind, bool) {
 	switch {
-	case p.Amenity == "hospital" && (p.IsArea || p.Emergency):
+	case p.Amenity == "hospital" && (p.IsArea || p.Emergency == "yes"):
 		return Hospital, true
 	case p.Amenity == "school" && p.IsArea:
 		return Camp, true

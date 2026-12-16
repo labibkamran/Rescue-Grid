@@ -1,8 +1,10 @@
-// Places are candidate facilities read from the same extract: amenity=hospital, and amenity=school because schools
-// often serve as relief camps (A5). A place mapped as a node keeps its position; one mapped as a closed way (a
-// building or campus outline) is placed at the mean of its distinct outline nodes, which lies inside the convex outlines
-// these campuses have and is accurate enough to snap to the nearest road. Places mapped only as multipolygon
-// relations are not read; the measured extract has 887 hospitals and 1,319 schools as nodes or ways.
+// Places are candidate facilities and depots read from the same extract: amenity=hospital, amenity=school because
+// schools often serve as relief camps (A5), and amenity=fire_station and emergency=ambulance_station, where rescue
+// units are based. Emergency holds the emergency tag's value. A place mapped as a node keeps its position; one
+// mapped as a closed way (a building or campus outline) is placed at the mean of its distinct outline nodes, which
+// lies inside the convex outlines these campuses have and is accurate enough to snap to the nearest road. Places
+// mapped only as multipolygon relations are not read; the measured extract has 887 hospitals, 1,319 schools, 15 fire stations and 20 ambulance
+// stations as nodes or ways.
 
 package osmload
 
@@ -22,13 +24,17 @@ type Place struct {
 	Name      string
 	Point     geo.Point
 	IsArea    bool
-	Emergency bool
+	Emergency string
 }
 
-var placeAmenities = map[string]bool{"hospital": true, "school": true}
+var placeAmenities = map[string]bool{"hospital": true, "school": true, "fire_station": true}
+
+func isPlace(tags osm.Tags) bool {
+	return placeAmenities[tags.Find("amenity")] || tags.Find("emergency") == "ambulance_station"
+}
 
 func PlaceFromNode(n *osm.Node) (Place, bool) {
-	if !placeAmenities[n.Tags.Find("amenity")] {
+	if !isPlace(n.Tags) {
 		return Place{}, false
 	}
 	p := placeFromTags(n.Tags)
@@ -37,7 +43,7 @@ func PlaceFromNode(n *osm.Node) (Place, bool) {
 }
 
 func PlaceFromWay(w *osm.Way, coords map[osm.NodeID]geo.Point) (Place, bool) {
-	if !placeAmenities[w.Tags.Find("amenity")] || len(w.Nodes) == 0 {
+	if !isPlace(w.Tags) || len(w.Nodes) == 0 {
 		return Place{}, false
 	}
 	outline := w.Nodes
@@ -59,7 +65,7 @@ func PlaceFromWay(w *osm.Way, coords map[osm.NodeID]geo.Point) (Place, bool) {
 }
 
 func placeFromTags(tags osm.Tags) Place {
-	return Place{Amenity: tags.Find("amenity"), Name: tags.Find("name"), Emergency: tags.Find("emergency") == "yes"}
+	return Place{Amenity: tags.Find("amenity"), Name: tags.Find("name"), Emergency: tags.Find("emergency")}
 }
 
 func LoadPlaces(ctx context.Context, path string) ([]Place, error) {
@@ -67,8 +73,8 @@ func LoadPlaces(ctx context.Context, path string) ([]Place, error) {
 	var outlines []*osm.Way
 	err := scanFile(ctx, path, func(s *osmpbf.Scanner) {
 		s.SkipRelations = true
-		s.FilterNode = func(n *osm.Node) bool { return placeAmenities[n.Tags.Find("amenity")] }
-		s.FilterWay = func(w *osm.Way) bool { return placeAmenities[w.Tags.Find("amenity")] }
+		s.FilterNode = func(n *osm.Node) bool { return isPlace(n.Tags) }
+		s.FilterWay = func(w *osm.Way) bool { return isPlace(w.Tags) }
 	}, func(obj osm.Object) {
 		switch o := obj.(type) {
 		case *osm.Node:
