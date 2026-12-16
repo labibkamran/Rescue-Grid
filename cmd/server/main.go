@@ -37,7 +37,7 @@ const shutdownTimeout = 10 * time.Second
 
 type config struct {
 	addr, dataDir, webDir string
-	benchFile             string
+	benchFile, reportDir  string
 	tick                  time.Duration
 	seed                  uint64
 }
@@ -48,6 +48,7 @@ func main() {
 	flag.StringVar(&cfg.dataDir, "data", "data", "directory holding graph.bin, facilities.json and flood data")
 	flag.StringVar(&cfg.webDir, "web", "web", "directory holding the frontend")
 	flag.StringVar(&cfg.benchFile, "bench", filepath.Join("bench", "results.csv"), "benchmark results written by cmd/bench")
+	flag.StringVar(&cfg.reportDir, "reports", "bench", "directory holding scenarios.csv and fleet.csv from cmd/scenario")
 	flag.DurationVar(&cfg.tick, "tick", 2*time.Second, "wall time per simulated hour of rain")
 	flag.Uint64Var(&cfg.seed, "seed", 1, "seed for synthetic calls, so runs are reproducible")
 	flag.Parse()
@@ -67,6 +68,7 @@ func run(ctx context.Context, cfg config) error {
 	deps := api.Deps{
 		Graph: w.Graph, Facilities: w.Facilities, Depots: w.Depots, LoadTime: w.LoadTime, Flood: w.Flood, Driver: w.Driver,
 		Engine: w.Engine, Corridor: w.Corridor, Triage: w.Triage, Fleet: w.Fleet, BenchFile: cfg.benchFile,
+		ReportDir: cfg.reportDir,
 	}
 	server := api.New(deps)
 	mux := http.NewServeMux()
