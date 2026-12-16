@@ -1,6 +1,7 @@
 // Command ingest converts the OSM extract into the files the server loads: data/graph.bin (the largest connected
-// component of the drivable road graph, O1) and data/facilities.json (hospitals and relief camps). Both are written
-// to a temporary file and renamed into place, so an interrupted run never leaves a half-written cache behind.
+// component of the drivable road graph, O1), data/facilities.json (hospitals and relief camps) and data/depots.json
+// (ambulance and fire stations units start from). Each is written to a temporary file and renamed into place, so an
+// interrupted run never leaves a half-written cache behind.
 //
 //	go run ./cmd/ingest [-pbf karachi-map/....osm.pbf] [-out data]
 package main
@@ -15,6 +16,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/labibkamran/Rescue-Grid/internal/depot"
 	"github.com/labibkamran/Rescue-Grid/internal/facility"
 	"github.com/labibkamran/Rescue-Grid/internal/osmload"
 )
@@ -23,7 +25,7 @@ const defaultPBF = "karachi-map/planet_66.757,24.774_67.443,25.126.osm.pbf"
 
 func main() {
 	pbf := flag.String("pbf", defaultPBF, "OpenStreetMap PBF extract")
-	out := flag.String("out", "data", "output directory for graph.bin and facilities.json")
+	out := flag.String("out", "data", "output directory for graph.bin, facilities.json and depots.json")
 	flag.Parse()
 	if err := run(context.Background(), *pbf, *out); err != nil {
 		slog.Error("ingest failed", "err", err)
@@ -49,10 +51,16 @@ func run(ctx context.Context, pbf, outDir string) error {
 	if err != nil {
 		return err
 	}
-	fs := facility.Select(places)
-	slog.Info("facilities selected", "count", len(fs), "places", len(places))
-	return writeAtomic(filepath.Join(outDir, "facilities.json"), func(w io.Writer) error {
+	fs, ds := facility.Select(places), depot.Select(places)
+	slog.Info("places selected", "facilities", len(fs), "depots", len(ds), "places", len(places))
+	err = writeAtomic(filepath.Join(outDir, "facilities.json"), func(w io.Writer) error {
 		return facility.Write(w, fs)
+	})
+	if err != nil {
+		return err
+	}
+	return writeAtomic(filepath.Join(outDir, "depots.json"), func(w io.Writer) error {
+		return depot.Write(w, ds)
 	})
 }
 

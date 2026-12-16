@@ -6,6 +6,7 @@
 coverage.html
 /data/graph.bin
 /data/facilities.json
+/data/depots.json
 go.work
 go.work.sum
 .env

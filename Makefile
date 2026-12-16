@@ -6,10 +6,10 @@ GRAPH := data/graph.bin
 
 .PHONY: run ingest check fmt-check test test-short bench scenario
 
-run: $(GRAPH)
+run: $(GRAPH) data/depots.json
 	$(GO) run ./cmd/server
 
-ingest $(GRAPH):
+ingest $(GRAPH) data/depots.json:
 	$(GO) run ./cmd/ingest
 
 check: fmt-check

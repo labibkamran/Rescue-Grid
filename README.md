@@ -33,7 +33,8 @@ go run ./cmd/ingest
 ```
 
 This writes `data/graph.bin` (largest connected component: 204,570 vertices, 562,534 edges) and
-`data/facilities.json` (333 hospitals and relief camps). Both files are generated and not committed.
+`data/facilities.json` (333 hospitals and relief camps) and `data/depots.json` (20 ambulance stations and 14 fire
+stations, where ambulances and boats start). These files are generated and not committed.
 
 Then start the server and open http://127.0.0.1:8080:
 
