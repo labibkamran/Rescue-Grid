@@ -62,7 +62,8 @@ func suite(dataDir string) ([]benchCase, error) {
 		return nil, err
 	}
 	cases = append(cases, sss...)
-	return append(cases, pointToPointCase(g, "dijkstra"), pointToPointCase(g, "astar"), rerouteCase(g)), nil
+	return append(cases, pointToPointCase(g, "dijkstra"), pointToPointCase(g, "astar"), pointToPointCase(g, "alt"),
+		rerouteCase(g)), nil
 }
 
 func sizes(ns ...int) []size {
@@ -284,10 +285,15 @@ func queries(g *graph.Graph) [][2]int32 {
 }
 
 func pointToPointCase(g *graph.Graph, algo string) benchCase {
-	w, astar := route.BaseTime(g), route.NewAStar(g)
+	w := route.BaseTime(g)
 	search := func(s, t int32) { route.Dijkstra(g, s, t, w) }
-	if algo == "astar" {
+	switch algo {
+	case "astar":
+		astar := route.NewAStar(g)
 		search = func(s, t int32) { astar.Search(s, t, w) }
+	case "alt":
+		alt := route.NewLandmarks(g, route.DefaultLandmarks, flood.LowerBound)
+		search = func(s, t int32) { alt.Search(s, t, w) }
 	}
 	return benchCase{algo + "/karachi-50-queries", measured, []size{{n: g.NumVertices(), m: g.NumEdges()}}, func(size) func() error {
 		qs := queries(g)

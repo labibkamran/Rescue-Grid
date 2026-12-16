@@ -15,7 +15,8 @@ const GROUPS = [
   ["Dijkstra on growing Karachi subgraphs", ["dijkstra/karachi-all-vertices"]],
   ["Dijkstra: binary heap vs O(V^2) array", ["dijkstra-heap/karachi-small", "dijkstra-array/karachi-small"]],
   ["Re-routing 200 routes (n = workers)", ["reroute/karachi-200-routes"]],
-  ["Point to point: 50 Karachi queries", ["dijkstra/karachi-50-queries", "astar/karachi-50-queries"]],
+  ["Point to point: 50 Karachi queries",
+    ["dijkstra/karachi-50-queries", "astar/karachi-50-queries", "alt/karachi-50-queries"]],
 ];
 const COLORS = ["#1971c2", "#e8590c", "#2f9e44", "#862e9c"];
 const SVG = "http://www.w3.org/2000/svg";
