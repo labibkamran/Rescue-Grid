@@ -59,8 +59,10 @@ func (s *Server) handleTrace(w http.ResponseWriter, r *http.Request) {
 		trace = s.astar.Trace(from, to, weight, maxSteps)
 	case "dijkstra":
 		trace = route.TraceDijkstra(s.deps.Graph, from, to, weight, maxSteps)
+	case "alt":
+		trace = s.alt().Trace(from, to, weight, maxSteps)
 	default:
-		writeError(w, http.StatusBadRequest, fmt.Errorf("algo must be dijkstra or astar, got %q", q.algo))
+		writeError(w, http.StatusBadRequest, fmt.Errorf("algo must be dijkstra, astar or alt, got %q", q.algo))
 		return
 	}
 	q.tree = trace.Tree

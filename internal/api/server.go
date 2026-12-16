@@ -1,6 +1,7 @@
 // Package api exposes the engine over HTTP with JSON bodies, using net/http's Go 1.22+ method and wildcard patterns
 // so no web framework is needed (project document, API). Handlers only translate between HTTP and the engine
-// packages; graph statistics that never change after load are computed once in New.
+// packages; graph statistics that never change after load are computed once in New. ALT landmarks take about 3 s
+// to build on Karachi, so they are built on the first ALT query instead of delaying every start.
 package api
 
 import (
@@ -8,6 +9,7 @@ import (
 	"log/slog"
 	"math"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/labibkamran/Rescue-Grid/internal/depot"
@@ -41,6 +43,7 @@ type Server struct {
 	roads  FeatureCollection
 	index  *geo.Index
 	astar  *route.AStar
+	alt    func() *route.Landmarks
 	mux    *http.ServeMux
 	events *hub
 
@@ -59,11 +62,14 @@ type GraphStats struct {
 
 func New(deps Deps) *Server {
 	s := &Server{
-		deps:   deps,
-		stats:  computeStats(deps),
-		roads:  arterialRoads(deps.Graph),
-		index:  geo.NewIndex(deps.Graph.Lat, deps.Graph.Lon),
-		astar:  route.NewAStar(deps.Graph),
+		deps:  deps,
+		stats: computeStats(deps),
+		roads: arterialRoads(deps.Graph),
+		index: geo.NewIndex(deps.Graph.Lat, deps.Graph.Lon),
+		astar: route.NewAStar(deps.Graph),
+		alt: sync.OnceValue(func() *route.Landmarks {
+			return route.NewLandmarks(deps.Graph, route.DefaultLandmarks, flood.LowerBound)
+		}),
 		mux:    http.NewServeMux(),
 		events: newHub(),
 

@@ -63,7 +63,7 @@ need an internet connection.
 | `GET /api/graph/roads` | Arterial roads as GeoJSON |
 | `GET /api/depots` | Ambulance and fire stations where units start |
 | `GET /api/facilities` | Hospitals and relief camps, with the people each holds (`occupied`) |
-| `GET /api/route?from=lat,lon&to=lat,lon&algo=astar\|dijkstra&vehicle=car\|ambulance\|boat` | Fastest route on the current flood state |
+| `GET /api/route?from=lat,lon&to=lat,lon&algo=astar\|dijkstra\|alt&vehicle=car\|ambulance\|boat` | Fastest route on the current flood state |
 | `GET /api/route/nearest?from=lat,lon&kind=hospital\|camp&vehicle=...` | Route to the nearest reachable facility |
 | `GET /api/route/trace?from=...&to=...&algo=...&vehicle=...&maxSteps=20000` | The search as ordered extract and improve events with heap key and size, for the visualizer |
 | `GET /api/viz/heap?calls=10&seed=1` | Triage heap demo: seeded calls inserted into the triage's own heap, then half served; every insert, sift-up, extract and sift-down with the slots after it |

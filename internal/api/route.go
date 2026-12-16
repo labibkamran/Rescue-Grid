@@ -72,8 +72,10 @@ func (s *Server) handleRoute(w http.ResponseWriter, r *http.Request) {
 		q.algo, q.tree = "astar", s.astar.Search(from, to, weight)
 	case "dijkstra":
 		q.tree = route.Dijkstra(s.deps.Graph, from, to, weight)
+	case "alt":
+		q.tree = s.alt().Search(from, to, weight)
 	default:
-		writeError(w, http.StatusBadRequest, fmt.Errorf("algo must be dijkstra or astar, got %q", q.algo))
+		writeError(w, http.StatusBadRequest, fmt.Errorf("algo must be dijkstra, astar or alt, got %q", q.algo))
 		return
 	}
 	s.writeRoute(w, q, to)

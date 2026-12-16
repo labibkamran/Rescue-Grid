@@ -22,7 +22,7 @@ type routeBody struct {
 }
 
 func TestRouteReturnsPathTimeAndLength(t *testing.T) {
-	for _, algo := range []string{"dijkstra", "astar"} {
+	for _, algo := range []string{"dijkstra", "astar", "alt"} {
 		t.Run(algo, func(t *testing.T) {
 			s := api.New(testDeps(t))
 			var body routeBody

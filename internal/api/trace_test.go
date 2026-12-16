@@ -44,6 +44,17 @@ func TestTraceReturnsTheSearchStepByStep(t *testing.T) {
 	}
 }
 
+func TestTraceRunsALT(t *testing.T) {
+	var body api.TraceResponse
+
+	code := get(t, api.New(testDeps(t)), "/api/route/trace?from=24.85,67.00&to=24.90,67.05&algo=alt", &body)
+
+	if code != http.StatusOK || body.Algo != "alt" || body.TravelTimeSec != 690 || len(body.Steps) == 0 {
+		t.Errorf("= %d, algo %q, travel %v, %d steps; want 200, alt, 690 s and recorded steps",
+			code, body.Algo, body.TravelTimeSec, len(body.Steps))
+	}
+}
+
 func TestTraceCutAtMaxStepsKeepsTheWholeRoute(t *testing.T) {
 	var body api.TraceResponse
 
