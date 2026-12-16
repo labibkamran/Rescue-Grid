@@ -84,6 +84,7 @@ func (s *Server) handleUntrack(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) PublishStep(result sim.StepResult) {
+	s.recordStep(result)
 	if err := s.Publish("flood", result.Flood); err != nil {
 		slog.Warn("publish flood event", "err", err)
 	}

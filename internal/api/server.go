@@ -47,6 +47,8 @@ type Server struct {
 	mux    *http.ServeMux
 	events *hub
 
+	timeline timeline
+
 	facilityAt map[facility.Kind]map[int32]int
 	hospitals  []int32
 }
@@ -104,6 +106,8 @@ func New(deps Deps) *Server {
 	s.mux.HandleFunc("GET /api/routes", s.handleTrackedRoutes)
 	s.mux.HandleFunc("POST /api/routes", s.handleTrack)
 	s.mux.HandleFunc("DELETE /api/routes/{id}", s.handleUntrack)
+	s.mux.HandleFunc("GET /api/timeline", s.handleTimeline)
+	s.mux.HandleFunc("GET /api/timeline/{step}/roads", s.handleTimelineRoads)
 	s.mux.HandleFunc("GET /api/events", s.handleEvents)
 	return s
 }

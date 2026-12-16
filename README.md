@@ -88,7 +88,9 @@ need an internet connection.
 | `DELETE /api/routes/{id}` | Stop tracking a route |
 | `GET /api/bench/latest` | The last `cmd/bench` run: machine description and one row per algorithm and size |
 | `GET /api/reports/{name}` | `scenarios` (LP against greedy) or `fleet` (fleet-size sweep), as written by `cmd/scenario` |
-| `GET /api/events` | Server-Sent Events: `flood` after every simulated hour, `call` for each new call, `assignment` for each unit sent, `unit_move` for each unit that moved or was sent, `route` for each recomputed tracked route |
+| `GET /api/timeline` | Every scenario step so far: flood source and version, slow and closed roads, calls waiting, units sent and busy |
+| `GET /api/timeline/{step}/roads` | That step's flooded roads, in the `GET /api/flood` shape |
+| `GET /api/events` | Server-Sent Events: `flood` after every simulated hour, `call` for each new call, `assignment` for each unit sent, `unit_move` for each unit that moved or was sent, `occupancy` with the people each facility holds after a round that sent units, `round` with every round's objective beside greedy's, `route` for each recomputed tracked route |
 
 Routes report the flood version they were computed on. Ambulances avoid water from about 20 cm deep; boats cross
 closed roads at 3 m/s and are towed on the rest.
