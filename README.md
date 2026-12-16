@@ -75,6 +75,7 @@ need an internet connection.
 | `POST /api/sim/start` | Start or resume the clock; optional `{"tickSec":0.5,"seed":7,"floodCallsPerHour":60}`, and a seed or rate restarts the call stream from that seed |
 | `POST /api/sim/stop` | Pause the clock after the step in progress |
 | `GET /api/zones/stranded` | Roads no ambulance can reach from any hospital on the current flood state |
+| `GET /api/reach?vehicle=` | Minutes from the nearest hospital on the current flood, on a 500 m grid |
 | `GET /api/apsp?algo=johnson\|floyd` | Facility-to-facility travel times on the corridor graph, runtimes of both methods and whether they agree |
 | `GET /api/supply` | Supply corridors: minimum spanning tree of the relief camps over current two-way travel times, as GeoJSON |
 | `GET /api/calls?sort=merge\|quick\|heap\|insertion\|selection\|bubble` | Waiting calls in triage order, with the sort's runtime |
