@@ -27,26 +27,41 @@ func (s *Server) handleFlood(w http.ResponseWriter, _ *http.Request) {
 }
 
 func floodLayer(g *graph.Graph, snap *flood.Snapshot) FloodResponse {
-	slow, closed := [][][2]float64{}, [][][2]float64{}
+	slow, closed := floodedRoads(g, snap)
+	return FloodResponse{
+		Version: snap.Version, At: snap.At, SlowRoads: len(slow), ClosedRoads: len(closed),
+		Roads: roadsLayer(g, slow, closed),
+	}
+}
+
+func floodedRoads(g *graph.Graph, snap *flood.Snapshot) (slow, closed [][2]int32) {
+	slow, closed = [][2]int32{}, [][2]int32{}
 	for u := range int32(g.NumVertices()) {
 		for e := g.Offset[u]; e < g.Offset[u+1]; e++ {
 			v := g.Target[e]
 			if snap.DepthCM[e] == 0 || (v < u && hasEdge(g, v, u)) {
 				continue
 			}
-			segment := [][2]float64{{g.Lon[u], g.Lat[u]}, {g.Lon[v], g.Lat[v]}}
 			if snap.IsClosed(e) {
-				closed = append(closed, segment)
+				closed = append(closed, [2]int32{u, v})
 			} else {
-				slow = append(slow, segment)
+				slow = append(slow, [2]int32{u, v})
 			}
 		}
 	}
-	return FloodResponse{
-		Version: snap.Version, At: snap.At, SlowRoads: len(slow), ClosedRoads: len(closed),
-		Roads: newFeatureCollection([]Feature{
-			multiLineFeature(slow, map[string]any{"state": "slow"}),
-			multiLineFeature(closed, map[string]any{"state": "closed"}),
-		}),
+	return slow, closed
+}
+
+func roadsLayer(g *graph.Graph, slow, closed [][2]int32) FeatureCollection {
+	segments := func(roads [][2]int32) [][][2]float64 {
+		lines := make([][][2]float64, len(roads))
+		for i, r := range roads {
+			lines[i] = [][2]float64{{g.Lon[r[0]], g.Lat[r[0]]}, {g.Lon[r[1]], g.Lat[r[1]]}}
+		}
+		return lines
 	}
+	return newFeatureCollection([]Feature{
+		multiLineFeature(segments(slow), map[string]any{"state": "slow"}),
+		multiLineFeature(segments(closed), map[string]any{"state": "closed"}),
+	})
 }
