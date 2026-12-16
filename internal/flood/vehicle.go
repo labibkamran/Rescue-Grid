@@ -6,6 +6,10 @@
 //   - boat: sails closed (flooded) edges at boatWaterSpeedMPerS and is towed over the remaining roads at car times.
 //     The project document lets boats use only flooded edges, but a boat stationed on dry ground could then never
 //     leave its depot; towing to the waterline is how rescue boats reach a flood in practice.
+//
+// LowerBound is a weight no vehicle beats on any snapshot: the smaller of an edge's dry time and its time by boat.
+// A road tagged slower than boatWaterSpeedMPerS (maxspeed is clamped at 5 km/h) is faster by boat once closed, so
+// the dry time alone is not a bound. ALT landmarks are built on it so their bounds hold during every flood.
 
 package flood
 
@@ -59,4 +63,10 @@ func (s *Snapshot) VehicleWeight(g *graph.Graph, v Vehicle) route.Weight {
 		}
 	}
 	return s.Weight(g)
+}
+
+func LowerBound(g *graph.Graph) route.Weight {
+	return func(e int32) float64 {
+		return min(float64(g.BaseTime[e]), float64(g.LengthM[e])/boatWaterSpeedMPerS)
+	}
 }
