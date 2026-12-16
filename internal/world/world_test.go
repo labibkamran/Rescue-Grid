@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/labibkamran/Rescue-Grid/internal/facility"
+	"github.com/labibkamran/Rescue-Grid/internal/sim"
 	"github.com/labibkamran/Rescue-Grid/internal/world"
 	"github.com/labibkamran/Rescue-Grid/internal/world/worldtest"
 )
@@ -29,6 +30,28 @@ func TestLoadSnapsFacilitiesAndDropsOffGraphOnes(t *testing.T) {
 	if w.Graph.NumVertices() != 2 || len(w.Facilities) != 2 || w.Facilities[0].Vertex != 1 || w.Facilities[1].Vertex != 0 {
 		t.Errorf("world = V=%d facilities %+v, want V=2, facility 0 at vertex 1 and facility 2 at vertex 0",
 			w.Graph.NumVertices(), w.Facilities)
+	}
+}
+
+func TestLoadStationsUnitsAtSnappedDepots(t *testing.T) {
+	dir := worldtest.WriteDir(t, worldtest.Bases)
+	depots := `[{"id":0,"kind":"ambulance","name":"on graph","lat":24.8601,"lon":67.0101},` +
+		`{"id":1,"kind":"boat","name":"on graph","lat":24.8601,"lon":67.0101},` +
+		`{"id":2,"kind":"boat","name":"20 km away","lat":25.08,"lon":67.05}]`
+	if err := os.WriteFile(filepath.Join(dir, "depots.json"), []byte(depots), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	w, err := world.Load(dir, world.Options{Seed: 1})
+
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if len(w.Depots) != 2 || w.Depots[0].Vertex != 0 || w.Depots[1].Vertex != 0 {
+		t.Errorf("depots = %+v, want the two on-graph depots at vertex 0", w.Depots)
+	}
+	if away := slices.IndexFunc(w.Fleet.Units(), func(u sim.UnitView) bool { return u.Vertex != 0 }); away >= 0 {
+		t.Errorf("unit %+v starts away from the depots at vertex 0", w.Fleet.Units()[away])
 	}
 }
 

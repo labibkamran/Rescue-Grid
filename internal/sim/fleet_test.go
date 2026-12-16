@@ -217,6 +217,15 @@ func TestNewFleetStationsUnitsAtTheirBases(t *testing.T) {
 	}
 }
 
+func TestNewFleetStationsUnitsAtDepotsWhenGiven(t *testing.T) {
+	f := newFleet(t, 50, sim.FleetConfig{Seed: 1, Ambulances: 2, Boats: 1, AmbulanceDepots: []int32{2}, BoatDepots: []int32{3}})
+
+	want := []unitAt{{1, sim.Idle, 2, 0}, {2, sim.Idle, 2, 0}, {3, sim.Idle, 3, 0}}
+	if got := unitsAt(f.fleet.Units()); !reflect.DeepEqual(got, want) {
+		t.Errorf("units %v, want both ambulances at the ambulance depot (2) and the boat at the boat depot (3)", got)
+	}
+}
+
 func TestParseMethod(t *testing.T) {
 	tests := []struct {
 		raw     string

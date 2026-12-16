@@ -1,5 +1,5 @@
 // Package worldtest writes a small data directory that world.Load accepts: a two-way road between two vertices
-// (24.86,67.01 and 24.90,67.05) with the given facilities, no hotspots and default triage weights. Bases puts a
+// (24.86,67.01 and 24.90,67.05) with the given facilities, no depots, no hotspots and default triage weights. Bases puts a
 // hospital and a camp on that road, enough for the fleet to station its ambulances and boats.
 package worldtest
 
@@ -39,6 +39,9 @@ func WriteDir(t *testing.T, fs []facility.Facility) string {
 	}
 	defer ff.Close()
 	if err := facility.Write(ff, fs); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "depots.json"), []byte("[]"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	hotspots := `{"type":"FeatureCollection","features":[]}`

@@ -1,5 +1,5 @@
 // Package world loads everything the engine runs on from a data directory and wires it together: the road graph and
-// facilities written by cmd/ingest (each facility snapped to its nearest road vertex within maxSnapDistM), the flood
+// facilities and depots written by cmd/ingest (each snapped to its nearest road vertex within maxSnapDistM), the flood
 // hotspots, replays and triage weights, the synthetic calls and fleet from Options.Seed (A4), the corridor keeper and
 // the scenario engine. The server and the scenario runner both start from Load, so they run the same world.
 //
@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/labibkamran/Rescue-Grid/internal/apsp"
+	"github.com/labibkamran/Rescue-Grid/internal/depot"
 	"github.com/labibkamran/Rescue-Grid/internal/facility"
 	"github.com/labibkamran/Rescue-Grid/internal/flood"
 	"github.com/labibkamran/Rescue-Grid/internal/geo"
@@ -49,6 +50,7 @@ type Options struct {
 type World struct {
 	Graph      *graph.Graph
 	Facilities []facility.Facility
+	Depots     []depot.Depot
 	LoadTime   time.Duration
 	Flood      *flood.Store
 	Driver     *sim.FloodDriver
@@ -68,7 +70,13 @@ func Load(dataDir string, opts Options) (*World, error) {
 	if err != nil {
 		return nil, err
 	}
-	snapped, dropped := facility.Snap(fs, geo.NewIndex(g.Lat, g.Lon), maxSnapDistM)
+	ds, err := readFile(filepath.Join(dataDir, "depots.json"), depot.Read)
+	if err != nil {
+		return nil, fmt.Errorf("%w (run: go run ./cmd/ingest)", err)
+	}
+	index := geo.NewIndex(g.Lat, g.Lon)
+	snapped, dropped := facility.Snap(fs, index, maxSnapDistM)
+	depots, depotsDropped := depot.Snap(ds, index, maxSnapDistM)
 	store := flood.NewStore(flood.DrySnapshot(g.NumEdges(), time.Now()))
 	driver, err := loadFlood(dataDir, g, store)
 	if err != nil {
@@ -80,7 +88,10 @@ func Load(dataDir string, opts Options) (*World, error) {
 	}
 	queue := triage.NewQueue(weights)
 	planner := reroute.NewPlanner(g, reroute.Options{Workers: runtime.NumCPU(), Refresh: routeRefresh})
-	fleet, err := sim.NewFleet(g, planner, snapped, sim.FleetConfig{Seed: opts.Seed, Ambulances: ambulances, Boats: boats})
+	fleet, err := sim.NewFleet(g, planner, snapped, sim.FleetConfig{
+		Seed: opts.Seed, Ambulances: ambulances, Boats: boats,
+		AmbulanceDepots: depot.Vertices(depots, depot.Ambulance), BoatDepots: depot.Vertices(depots, depot.Boat),
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -93,10 +104,10 @@ func Load(dataDir string, opts Options) (*World, error) {
 	})
 	loadTime := time.Since(start)
 	slog.Info("loaded", "vertices", g.NumVertices(), "edges", g.NumEdges(),
-		"facilities", len(snapped), "facilitiesOffGraph", dropped, "replays", driver.ReplayNames(),
+		"facilities", len(snapped), "facilitiesOffGraph", dropped, "depots", len(depots), "depotsOffGraph", depotsDropped, "replays", driver.ReplayNames(),
 		"corridorVertices", len(corridor), "ms", loadTime.Milliseconds())
 	return &World{
-		Graph: g, Facilities: snapped, LoadTime: loadTime, Flood: store, Driver: driver, Engine: engine,
+		Graph: g, Facilities: snapped, Depots: depots, LoadTime: loadTime, Flood: store, Driver: driver, Engine: engine,
 		Corridor: keeper, Triage: queue, Fleet: fleet,
 	}, nil
 }

@@ -1,6 +1,7 @@
 // Fleet is the synthetic rescue fleet (assumption A4: generated from a fixed seed): ambulances stationed at random
-// hospitals and boats at random relief camps, seating ambulanceSeats and boatSeats people (assumptions). The OSM
-// extract has no reliable list of rescue depots, so units start at facilities.
+// ambulance depots and boats at random boat depots (package depot), seating ambulanceSeats and boatSeats people
+// (assumptions). A kind with no depots given starts at random hospitals (ambulances) or relief camps (boats), so a
+// data set without depots still runs.
 //
 // Dispatch runs one round (project document, sections 9 and 10): the idle units, the batch of calls and every
 // facility's remaining room go to the LP or the greedy baseline, with times from the corridor matrix. Each chosen
@@ -67,9 +68,11 @@ const (
 )
 
 type FleetConfig struct {
-	Seed       uint64
-	Ambulances int
-	Boats      int
+	Seed            uint64
+	Ambulances      int
+	Boats           int
+	AmbulanceDepots []int32
+	BoatDepots      []int32
 }
 
 type UnitView struct {
@@ -124,24 +127,37 @@ func NewFleet(g *graph.Graph, planner *reroute.Planner, fs []facility.Facility, 
 		f.room[i] = fac.Capacity - fac.Occupied
 	}
 	err := errors.Join(
-		f.station(rng, flood.Ambulance, ambulanceSeats, cfg.Ambulances, facility.Hospital),
-		f.station(rng, flood.Boat, boatSeats, cfg.Boats, facility.Camp),
+		f.station(rng, stationing{flood.Ambulance, ambulanceSeats, cfg.Ambulances}, f.bases(cfg.AmbulanceDepots, facility.Hospital)),
+		f.station(rng, stationing{flood.Boat, boatSeats, cfg.Boats}, f.bases(cfg.BoatDepots, facility.Camp)),
 	)
 	return f, err
 }
 
-func (f *Fleet) station(rng *rand.Rand, kind flood.Vehicle, seats, n int, base facility.Kind) error {
+type stationing struct {
+	kind  flood.Vehicle
+	seats int
+	count int
+}
+
+func (f *Fleet) bases(depots []int32, fallback facility.Kind) []int32 {
+	if len(depots) > 0 {
+		return depots
+	}
 	var bases []int32
 	for _, fac := range f.facilities {
-		if fac.Kind == base {
+		if fac.Kind == fallback {
 			bases = append(bases, fac.Vertex)
 		}
 	}
-	if n > 0 && len(bases) == 0 {
-		return fmt.Errorf("no %s to station %d %s units at", base, n, kind)
+	return bases
+}
+
+func (f *Fleet) station(rng *rand.Rand, s stationing, bases []int32) error {
+	if s.count > 0 && len(bases) == 0 {
+		return fmt.Errorf("no depot or facility to station %d %s units at", s.count, s.kind)
 	}
-	for range n {
-		u := dispatch.Unit{ID: len(f.units) + 1, Kind: string(kind), Capacity: seats, Vertex: bases[rng.IntN(len(bases))]}
+	for range s.count {
+		u := dispatch.Unit{ID: len(f.units) + 1, Kind: string(s.kind), Capacity: s.seats, Vertex: bases[rng.IntN(len(bases))]}
 		f.units = append(f.units, fleetUnit{Unit: u, status: Idle, facility: -1})
 	}
 	return nil
