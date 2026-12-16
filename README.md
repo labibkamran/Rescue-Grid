@@ -10,9 +10,18 @@ a scripted storm or a replay of the 2020 and 2022 monsoons, and answers three qu
 2. Which emergency calls go first?
 3. Which boat or ambulance should take each call?
 
-Every core algorithm is written from scratch: binary heap, six sorting algorithms, BFS/DFS, Dijkstra, A*,
-Bellman-Ford, Floyd-Warshall, Johnson, a two-phase simplex solver and Kruskal with union-find. Third-party code only
-parses map data (`paulmach/osm`) and draws the map (Leaflet).
+Every core algorithm is written from scratch: binary heap, six sorting algorithms, BFS/DFS, Dijkstra, A*, ALT
+(A* with landmarks), D* Lite, Bellman-Ford, Floyd-Warshall, Johnson, a two-phase simplex solver and Kruskal with
+union-find. Third-party code only parses map data (`paulmach/osm`) and draws the map (Leaflet).
+
+![An 80 mm/h storm crossing Karachi: calls pile up, roads close, and the timeline under the map records every hour](docs/images/storm.gif)
+
+| | |
+|---|---|
+| ![Operations view mid-storm](docs/images/control-room.png) | ![Minutes for an ambulance from the nearest hospital, with cut-off areas dark](docs/images/hospital-reach.png) |
+| The operations view mid-storm: calls by urgency, units on their trips, the KPI strip and the storm timeline. | Hospital reach: minutes for an ambulance from the nearest hospital, one multi-source Dijkstra on the flooded graph. |
+| ![A* and ALT side by side on the same query](docs/images/visualizer-astar-alt.png) | ![Fleet-size sweep and LP against greedy](docs/images/scenario-report.png) |
+| The same query by A* (left) and ALT (right): ALT settles 33,459 vertices to A*'s 114,398. | Scenario reports: how many boats each flood needs, and LP dispatch against greedy. |
 
 ## Requirements
 
