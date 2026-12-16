@@ -46,7 +46,8 @@ Four pages:
 
 - http://127.0.0.1:8080/ is the operations view: flooded roads, stranded areas, calls by urgency, ambulances and boats
   on their trips, tracked routes and the supply-corridor layer, with controls for the rain source and dispatch method.
-- http://127.0.0.1:8080/visualizer.html replays a Dijkstra or A* search step by step, or both side by side.
+- http://127.0.0.1:8080/visualizer.html replays a Dijkstra, A* or ALT (A* with landmarks) search step by step, or two
+  side by side.
 - http://127.0.0.1:8080/structures.html replays the triage heap (insert, sift up, extract, sift down) and the simplex
   tableau pivot by pivot on a small dispatch example, from steps the engine's own heap and solver record.
 - http://127.0.0.1:8080/bench.html charts the last benchmark run against the theoretical bounds.

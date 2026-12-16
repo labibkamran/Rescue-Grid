@@ -3,7 +3,8 @@
 // map: a vertex whose distance improves joins the frontier (yellow), an extracted vertex is settled (blue), and the
 // final path is drawn in green once the replay ends. The counters show the live heap size, the key just extracted
 // (the heap minimum) and the extraction and improvement counts, so O((V + E) log V) shows as numbers too. Split mode
-// runs Dijkstra and A* on the same query on two maps that pan and zoom together. Changing the algorithm, vehicle or
+// runs two algorithms (Dijkstra and A*, or A* and ALT) on the same query on two maps that pan and zoom together; the
+// first ALT query waits a few seconds while the server builds its landmarks. Changing the algorithm, vehicle or
 // step cap re-runs the last query, so the counters always match the form. The server records at most the chosen
 // number of steps; a cut replay says so when it ends, because the path drawn comes from the whole search.
 import { getJSON, latLonParam } from "./api.js";
@@ -11,7 +12,8 @@ import { getJSON, latLonParam } from "./api.js";
 const KARACHI = [24.89, 67.07];
 const SETTLED = "#1971c2";
 const FRONTIER = "#fab005";
-const NAMES = { astar: "A*", dijkstra: "Dijkstra" };
+const NAMES = { astar: "A*", dijkstra: "Dijkstra", alt: "ALT" };
+const PAIRS = { split: ["dijkstra", "astar"], "split-alt": ["astar", "alt"] };
 
 function newMap(id) {
   const map = L.map(id, { preferCanvas: true }).setView(KARACHI, 12);
@@ -142,7 +144,7 @@ function layout(split) {
 }
 
 async function search() {
-  const algos = form.elements.algo.value === "split" ? ["dijkstra", "astar"] : [form.elements.algo.value];
+  const algos = PAIRS[form.elements.algo.value] || [form.elements.algo.value];
   layout(algos.length === 2);
   say("Searching…");
   const query = (algo) => `/api/route/trace?from=${latLonParam(from)}&to=${latLonParam(to)}&algo=${algo}` +

@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Algorithm visualizer: replays a Dijkstra or A* search on the real streets, or both side by side. -->
+<!-- Algorithm visualizer: replays a Dijkstra, A* or ALT search on the real streets, or two side by side. -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -27,7 +27,9 @@
           <select name="algo">
             <option value="astar">A*</option>
             <option value="dijkstra">Dijkstra</option>
+            <option value="alt">ALT (A* with landmarks)</option>
             <option value="split">Dijkstra and A* side by side</option>
+            <option value="split-alt">A* and ALT side by side</option>
           </select>
         </label>
         <label>Vehicle
