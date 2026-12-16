@@ -1,5 +1,6 @@
 // Calls panel and markers: every waiting call is a dot coloured by urgency score, and the panel lists the most urgent
-// in triage order. A "call" event adds its dot at once; after each scenario step (a "flood" event) the list is
+// in triage order. Dots pulse (project document, Visualization), faster for higher urgency; they are HTML markers
+// rather than canvas circles so CSS can animate them, and the pulse stops under prefers-reduced-motion. A "call" event adds its dot at once; after each scenario step (a "flood" event) the list is
 // fetched again, because aging has raised every score. The sort selector re-sorts the same calls with another
 // algorithm and shows its runtime. A call a unit was sent to ("assignment" event) loses its dot at once; any other
 // call that leaves the queue loses it on the next refresh.
@@ -7,11 +8,17 @@ import { getJSON } from "./api.js";
 
 const SHOWN = 12;
 
-function urgencyColor(score) {
-  if (score >= 15) return "#c92a2a";
-  if (score >= 8) return "#e8590c";
-  return "#f59f00";
+function urgency(score) {
+  if (score >= 15) return "critical";
+  if (score >= 8) return "high";
+  return "moderate";
 }
+
+const COLORS = { critical: "#c92a2a", high: "#e8590c", moderate: "#f59f00" };
+const urgencyColor = (score) => COLORS[urgency(score)];
+const ICONS = Object.fromEntries(Object.keys(COLORS).map((level) => [level, L.divIcon({
+  className: `call-pulse ${level}`, iconSize: [12, 12], iconAnchor: [6, 6], tooltipAnchor: [6, 0],
+})]));
 
 export function setupCalls(map, panel, events) {
   const layer = L.layerGroup().addTo(map);
@@ -23,12 +30,12 @@ export function setupCalls(map, panel, events) {
   function show(call) {
     let marker = markers.get(call.id);
     if (!marker) {
-      marker = L.circleMarker([call.lat, call.lon], { radius: 5, weight: 1, color: "#fff", fillOpacity: 0.95 });
+      marker = L.marker([call.lat, call.lon], { icon: ICONS[urgency(call.score)], keyboard: false });
       marker.bindTooltip(() => describe(marker.call));
       markers.set(call.id, marker.addTo(layer));
     }
     marker.call = call;
-    marker.setStyle({ fillColor: urgencyColor(call.score) });
+    if (marker.options.icon !== ICONS[urgency(call.score)]) marker.setIcon(ICONS[urgency(call.score)]);
   }
 
   async function refresh() {

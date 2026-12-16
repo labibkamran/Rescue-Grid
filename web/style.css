@@ -171,3 +171,21 @@ body.page { display: block; height: auto; padding: 24px; }
 .facility-tip { min-width: 160px; }
 .facility-tip .bar { margin-top: 4px; }
 .swatch.full { background: #fff; border: 3px solid #e03131; }
+.call-pulse { border-radius: 50%; border: 1.5px solid #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.15); }
+.call-pulse.critical { background: #c92a2a; --pulse: 0.9s; }
+.call-pulse.high { background: #e8590c; --pulse: 1.6s; }
+.call-pulse.moderate { background: #f59f00; --pulse: 2.6s; }
+.call-pulse::after {
+  content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid currentColor;
+  animation: call-pulse var(--pulse) ease-out infinite; pointer-events: none;
+}
+.call-pulse.critical::after { color: #c92a2a; }
+.call-pulse.high::after { color: #e8590c; }
+.call-pulse.moderate::after { color: #f59f00; }
+@keyframes call-pulse {
+  from { transform: scale(1); opacity: 0.8; }
+  to { transform: scale(2.8); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .call-pulse::after { animation: none; }
+}
