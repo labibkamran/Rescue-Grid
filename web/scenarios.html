@@ -1,0 +1,42 @@
+<!doctype html>
+<!-- Scenario reports: the fleet-size sweep and the LP against greedy comparison written by cmd/scenario. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rescue-Grid · scenario reports</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="page">
+  <header class="page-header">
+    <h1>Scenario reports</h1>
+    <p class="subtitle">Whole flood scenarios run on the Karachi graph by <code>cmd/scenario</code>.
+      <a href="index.html">Back to operations</a> · <a href="bench.html">Benchmarks</a></p>
+  </header>
+  <main class="cards report-cards" aria-live="polite">
+    <section class="card wide" aria-labelledby="fleet-heading">
+      <h2 id="fleet-heading">How many boats does Karachi need?</h2>
+      <p class="caption">Each scenario run with the LP dispatcher, 20 ambulances and 5 to 40 boats. Ambulances cannot
+        enter 20 cm of water, so in a flood most calls wait for a boat.</p>
+      <ul id="fleet-findings" class="findings"></ul>
+      <div class="chart-pair">
+        <figure><figcaption>Calls served (%)</figcaption><div id="fleet-served"></div></figure>
+        <figure><figcaption>Average response (minutes)</figcaption><div id="fleet-response"></div></figure>
+      </div>
+      <p id="fleet-settings" class="hint"></p>
+    </section>
+    <section class="card wide" aria-labelledby="method-heading">
+      <h2 id="method-heading">LP against greedy</h2>
+      <p class="caption">Both dispatchers run on the same storm. Each round, the LP picks the set of unit, call and
+        facility matches with the highest total value, where a match is worth 600 × the call's urgency score minus
+        the seconds to reach the call and the seconds on to the facility. Greedy instead sends each call, most urgent
+        first, the nearest free unit. The gap is how much more total value the LP found on the same rounds.</p>
+      <ul id="method-findings" class="findings"></ul>
+      <div class="tableau-wrap"><table id="method-table" class="report"></table></div>
+      <p id="method-settings" class="hint"></p>
+    </section>
+  </main>
+  <script type="module" src="scenarios.js"></script>
+</body>
+</html>

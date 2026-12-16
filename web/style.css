@@ -207,7 +207,7 @@ body.page { display: block; height: auto; padding: 24px; }
 .findings li { margin-bottom: 4px; }
 table.report { border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; width: 100%; }
 table.report th, table.report td { border-top: 1px solid var(--line); padding: 4px 8px; text-align: left; }
-table.report td.num { text-align: right; }
+table.report td.num, table.report th.num { text-align: right; }
 .ramp, .ramp-labels { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
 .ramp span { height: 8px; border-radius: 2px; }
 .ramp-labels { font-size: 11px; color: var(--muted); text-align: center; margin-top: 2px; }

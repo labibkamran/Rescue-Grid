@@ -42,7 +42,7 @@ Then start the server and open http://127.0.0.1:8080:
 go run ./cmd/server            # -tick 2s: wall time per simulated hour of rain (the page can pause or change it)
 ```
 
-Four pages:
+Five pages:
 
 - http://127.0.0.1:8080/ is the operations view: flooded roads, stranded areas, calls by urgency, ambulances and boats
   on their trips, tracked routes and the supply-corridor layer, with controls for the rain source and dispatch method.
@@ -53,6 +53,8 @@ Four pages:
 - http://127.0.0.1:8080/structures.html replays the triage heap (insert, sift up, extract, sift down) and the simplex
   tableau pivot by pivot on a small dispatch example, from steps the engine's own heap and solver record.
 - http://127.0.0.1:8080/bench.html charts the last benchmark run against the theoretical bounds.
+- http://127.0.0.1:8080/scenarios.html shows the scenario reports below: served calls and response time against
+  fleet size, and LP against greedy per scenario.
 
 Runs are reproducible: calls and fleet come from `-seed` (default 1), and the 2020 and 2022 replays read rain cached
 in `data/replay/`, so they work offline. Leaflet is bundled in `web/vendor/leaflet/`; only the background map tiles
@@ -146,11 +148,11 @@ The committed [bench/scenarios.csv](bench/scenarios.csv):
 
 | Scenario | Method | Calls | Served | Still waiting | Avg response | Worst response | Re-routes | LP over greedy |
 |---|---|---|---|---|---|---|---|---|
-| Light storm | LP | 267 | 103 | 164 | 4.1 h | 10.4 h | 435 | +1.3% |
+| Light storm | LP | 267 | 103 | 164 | 4.0 h | 10.3 h | 435 | +1.1% |
 | Light storm | greedy | 267 | 103 | 164 | 4.1 h | 12.2 h | 435 | |
-| 2020 replay | LP | 108 | 108 | 0 | 13 min | 84 min | 2325 | +0.7% |
-| 2020 replay | greedy | 108 | 108 | 0 | 8.5 min | 34 min | 2325 | |
-| 2022 replay | LP | 406 | 403 | 3 | 13.8 h | 28.7 h | 2074 | +0.4% |
+| 2020 replay | LP | 108 | 108 | 0 | 13 min | 85 min | 2325 | +0.7% |
+| 2020 replay | greedy | 108 | 108 | 0 | 9 min | 34 min | 2325 | |
+| 2022 replay | LP | 406 | 403 | 3 | 13.7 h | 28.7 h | 2074 | +0.4% |
 | 2022 replay | greedy | 406 | 403 | 3 | 14.0 h | 29.6 h | 2074 | |
 
 Boats limit the fleet: an ambulance cannot take a call in 20 cm of water or more, so in a flood most calls wait
@@ -159,6 +161,27 @@ brings about 15 calls an hour, leaves most of its calls waiting. Summed over the
 same inputs, but the objective trades urgency against travel time, so it does not always give shorter response
 times: in the 2020 replay greedy, which sends the nearest unit, responds faster. Re-routes depend only on the flood, so both methods count the same.
 
+### Fleet size
+
+```sh
+go run ./cmd/scenario -sweep   # about 18 minutes; writes bench/fleet.csv
+```
+
+The sweep runs each scenario with LP dispatch and 5, 10, 20 and 40 boats (20 ambulances throughout). From the
+committed [bench/fleet.csv](bench/fleet.csv):
+
+| Scenario | 5 boats | 10 boats | 20 boats | 40 boats |
+|---|---|---|---|---|
+| Light storm: served | 22% | 39% | 70% | 100% |
+| Light storm: avg response | 3.8 h | 4.0 h | 3.1 h | 46 min |
+| 2020 replay: avg response | 15 min | 13 min | 11 min | 11 min |
+| 2022 replay: served | 53% | 99% | 99% | 99% |
+| 2022 replay: avg response | 23.0 h | 13.7 h | 2.2 h | 23 min |
+
+The 2020 flood is small enough that five boats serve every call. In 2022, ten boats serve nearly everything but
+calls wait more than half a day; it takes 40 to bring the average under half an hour. The light storm needs 40 boats to serve
+every call, because it brings calls all over the city for 18 hours.
+
 ## Assumptions and limitations
 
 The project document's assumptions A1 to A5 apply. On top of them, choices made while building, each documented in
@@ -166,7 +189,8 @@ the file that makes it:
 
 - Capacities, fleet size and seats, call rates, triage weights and the dispatch weights Alpha and Beta are
   assumptions, not data.
-- Units start at hospitals and camps because the OSM extract has no reliable list of rescue depots.
+- Ambulances start at the 20 ambulance stations and boats at the 14 fire stations mapped in OpenStreetMap; with no
+  stations of a kind, units start at hospitals and camps instead.
 - Dispatch estimates travel times from the corridor matrix, which follows car rules; a reachability check per vehicle
   keeps every chosen unit able to reach its call, but the estimate can still differ from the routed time.
 - When capacity makes the LP fractional, the largest share is fixed and the rest is solved again. Rounding can lose

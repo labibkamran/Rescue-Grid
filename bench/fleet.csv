@@ -1,0 +1,14 @@
+# seed=1 routes=50 storm_peak_mm_h=20 method=lp ambulances=20
+scenario,boats,calls,served,waiting,served_pct,avg_response_min,worst_response_min
+light-storm,5,267,58,209,21.7,230.1,730.3
+light-storm,10,267,103,164,38.6,242.9,618.7
+light-storm,20,267,188,79,70.4,186.0,552.7
+light-storm,40,267,267,0,100.0,46.3,548.7
+replay-2020,5,108,108,0,100.0,14.9,84.7
+replay-2020,10,108,108,0,100.0,12.8,84.7
+replay-2020,20,108,108,0,100.0,11.1,84.7
+replay-2020,40,108,108,0,100.0,10.8,83.9
+replay-2022,5,406,215,191,53.0,1378.3,3140.9
+replay-2022,10,406,403,3,99.3,824.7,1722.6
+replay-2022,20,406,403,3,99.3,134.1,498.0
+replay-2022,40,406,403,3,99.3,22.9,425.2
