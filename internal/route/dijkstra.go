@@ -49,8 +49,17 @@ func newSearcher(g *graph.Graph, w Weight, h func(v int32) float64) *searcher {
 }
 
 func (s *searcher) run(source int32, isGoal func(v int32) bool) *Tree {
-	s.tree.Dist[source] = 0
-	s.heap.Push(source, s.heuristic(source))
+	return s.runFrom([]int32{source}, isGoal)
+}
+
+func (s *searcher) runFrom(sources []int32, isGoal func(v int32) bool) *Tree {
+	for _, source := range sources {
+		if s.tree.Dist[source] == 0 {
+			continue
+		}
+		s.tree.Dist[source] = 0
+		s.heap.Push(source, s.heuristic(source))
+	}
 	for s.heap.Len() > 0 {
 		u, key := s.heap.PopMin()
 		s.tree.Settled++

@@ -5,6 +5,7 @@ package route_test
 import (
 	"math"
 	"math/rand/v2"
+	"slices"
 	"testing"
 
 	"github.com/labibkamran/Rescue-Grid/internal/route"
@@ -43,5 +44,37 @@ func TestNearestReportsNoReachableGoal(t *testing.T) {
 
 	if tree.Reached != -1 {
 		t.Errorf("Reached = %d, want -1 when no vertex is a goal", tree.Reached)
+	}
+}
+
+func TestMultiSourceMatchesTheClosestSingleSourceRun(t *testing.T) {
+	rng := rand.New(rand.NewPCG(9, 2))
+	g := geometricGraph(rng, 1200)
+	w := route.BaseTime(g)
+	sources := []int32{3, 400, 777, 1100}
+	want := make([]float64, g.NumVertices())
+	for v := range want {
+		want[v] = math.Inf(1)
+	}
+	for _, s := range sources {
+		for v, d := range route.Dijkstra(g, s, route.NoTarget, w).Dist {
+			want[v] = min(want[v], d)
+		}
+	}
+
+	got := route.MultiSource(g, sources, w)
+
+	if !slices.Equal(got.Dist, want) {
+		t.Errorf("MultiSource distances differ from the minimum over single-source Dijkstra runs")
+	}
+}
+
+func TestMultiSourceWithoutSourcesReachesNothing(t *testing.T) {
+	g := geometricGraph(rand.New(rand.NewPCG(1, 3)), 50)
+
+	tree := route.MultiSource(g, nil, route.BaseTime(g))
+
+	if slices.ContainsFunc(tree.Dist, func(d float64) bool { return !math.IsInf(d, 1) }) {
+		t.Errorf("distances %v, want every vertex unreached", tree.Dist[:5])
 	}
 }
