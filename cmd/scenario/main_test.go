@@ -6,6 +6,7 @@ package main
 import (
 	"context"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -40,5 +41,44 @@ func TestRunNamesAMissingReplay(t *testing.T) {
 
 	if err == nil || !strings.Contains(err.Error(), "replay-2020") {
 		t.Errorf("err = %v, want one naming replay-2020", err)
+	}
+}
+
+func TestWriteFleetCSVListsServedShareByBoats(t *testing.T) {
+	var out strings.Builder
+	rows := []sweepRow{
+		{boats: 5, report: scenario.Report{Scenario: "replay-2022", Calls: 400, Served: 100, Waiting: 300,
+			AvgResponse: 2 * time.Hour, WorstResponse: 5 * time.Hour}},
+		{boats: 40, report: scenario.Report{Scenario: "replay-2022", Calls: 400, Served: 396, Waiting: 4,
+			AvgResponse: 30 * time.Minute, WorstResponse: 2 * time.Hour}},
+	}
+
+	if err := writeFleetCSV(&out, config{seed: 1, routes: 50, stormPeak: 20}, rows); err != nil {
+		t.Fatal(err)
+	}
+
+	want := "# seed=1 routes=50 storm_peak_mm_h=20 method=lp ambulances=20\n" +
+		"scenario,boats,calls,served,waiting,served_pct,avg_response_min,worst_response_min\n" +
+		"replay-2022,5,400,100,300,25.0,120.0,300.0\n" +
+		"replay-2022,40,400,396,4,99.0,30.0,120.0\n"
+	if out.String() != want {
+		t.Errorf("csv =\n%s\nwant\n%s", out.String(), want)
+	}
+}
+
+func TestRunSweepRunsEveryScenarioWithEachFleetSize(t *testing.T) {
+	cfg := config{dataDir: worldtest.WriteDir(t, worldtest.Bases), seed: 1}
+
+	rows, err := runSweep(context.Background(), cfg, []scenario.Spec{scenario.Storm("storm", 0)})
+
+	if err != nil {
+		t.Fatalf("runSweep: %v", err)
+	}
+	var boats []int
+	for _, r := range rows {
+		boats = append(boats, r.boats)
+	}
+	if !slices.Equal(boats, sweepBoats) || rows[0].report.Scenario != "storm" {
+		t.Errorf("rows for boats %v of %q, want one storm row per size in %v", boats, rows[0].report.Scenario, sweepBoats)
 	}
 }
