@@ -284,3 +284,14 @@ table.report td.num, table.report th.num { text-align: right; }
 @media (max-width: 720px) {
   .kpi-strip { position: static; max-width: none; border-radius: 0; }
 }
+.demo-start { margin-top: 10px; border-color: var(--accent); color: var(--accent); }
+.demo-card { position: absolute; z-index: 900; right: 10px; bottom: 30px; width: min(380px, calc(100% - 20px));
+  background: var(--overlay); border: 1px solid var(--accent); border-radius: 10px; padding: 14px 16px;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.45); font-size: 14px; }
+.demo-card[hidden] { display: none; }
+.demo-progress { font-size: 12px; color: var(--muted); }
+.demo-card .demo-title { margin: 4px 0 6px; font-size: 16px; color: var(--ink); }
+.demo-text { margin: 0 0 12px; line-height: 1.45; }
+.demo-buttons { display: flex; gap: 6px; }
+.demo-buttons [data-demo=next] { border-color: var(--accent); color: var(--accent); }
+#panel .spotlight { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }

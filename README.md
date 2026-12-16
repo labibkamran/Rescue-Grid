@@ -47,7 +47,8 @@ Five pages:
 - http://127.0.0.1:8080/ is the operations view, a dark control-room map: flooded roads, stranded areas, calls by
   urgency, ambulances and boats on their trips, tracked routes and the supply-corridor layer, with controls for the
   rain source and dispatch method. A strip across the top shows simulated time, calls waiting, units busy and closed
-  roads at the newest step.
+  roads at the newest step. The Guided demo button under the title walks a first-time viewer through the engine in
+  eight steps, starting a storm and routing an ambulance as it goes.
   A storm timeline under the map charts closed roads and waiting calls per step; drag it back to see an earlier
   step's flooded roads, then press Live to return.
 - http://127.0.0.1:8080/visualizer.html replays a Dijkstra, A* or ALT (A* with landmarks) search step by step, or two
