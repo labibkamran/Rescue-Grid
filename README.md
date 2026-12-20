@@ -112,8 +112,8 @@ need an internet connection.
 Routes report the flood version they were computed on. Ambulances avoid water from about 20 cm deep; boats cross
 closed roads at 3 m/s and are towed on the rest.
 
-The fleet is synthetic (assumption A4): 20 ambulances seating 6, stationed at hospitals, and 10 boats seating 10, at
-relief camps. Every simulated hour each busy unit moves one leg, then a dispatch round takes the 60 most urgent calls;
+The fleet is synthetic (assumption A4): by default 20 ambulances seating 6, starting at ambulance stations, and 10
+boats seating 10, at fire stations. Every simulated hour each busy unit moves one leg, then a dispatch round takes the 60 most urgent calls;
 medical calls go to hospitals, the rest to relief camps, and calls left unserved keep waiting.
 
 ## Benchmarks
@@ -156,7 +156,7 @@ Measured once on the whole Karachi graph:
 
 A*'s straight-line bound is weak on Karachi: the fastest road (130 km/h) makes the bound small beside real travel
 times, so A* settles about 60% of Dijkstra's vertices. ALT's landmark bound settles about 11% and answers 3.8 times
-faster than A*, after about 3 s of preprocessing at server start. D* Lite repairs the previous answer instead of
+faster than A*, after about 3 s of preprocessing on the first ALT request. D* Lite repairs the previous answer instead of
 searching again, which pays when a change is local: after a blocked road it is 2.7 times faster than a fresh A*. Each
 hour of a storm, though, rain changes about half of all edge multipliers, so there is nothing local to repair and
 D* Lite, which searches without a heuristic, is slower than starting over. That is why the engine keeps the project
@@ -225,9 +225,8 @@ the file that makes it:
 - When capacity makes the LP fractional, the largest share is fixed and the rest is solved again. Rounding can lose
   optimality.
 - One scenario step is one simulated hour, matching the hourly rain, and a unit finishes at most one leg per step.
-- A* saves little time over Dijkstra on random city-wide queries (about 4%). Its admissible bound uses the fastest
-  road's speed, which makes the heuristic weak on city streets; on the visualizer's queries it still settles less than
-  half the vertices.
+- A* saves little time over Dijkstra on random city-wide queries (about 6%), because its admissible bound uses the
+  fastest road's speed; ALT is the fast choice (see Benchmarks).
 
 ## Development
 
