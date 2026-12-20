@@ -1,7 +1,7 @@
 // Scenario reports page: reads the fleet-size sweep and the LP against greedy comparison from /api/reports and draws
 // them. The fleet card plots calls served and average response against the number of boats, one line per scenario,
 // and states for each scenario the smallest fleet that served TARGET_SHARE of its calls with an average response
-// within TARGET_RESPONSE_MIN, beside what today's 10 boats manage. The method card tables both
+// within TARGET_RESPONSE_MIN, beside what the default 10 boats manage. The method card tables both
 // dispatchers per scenario and states, from the same rows, where LP found more total value and where it still
 // answered slower on average, which is the trade-off its objective makes. Every finding is computed from the
 // report, so rerunning cmd/scenario updates the text with the numbers.
@@ -69,7 +69,7 @@ function duration(min) {
 function fleetFinding(name, rows) {
   const enough = rows.find((r) => r.served_pct >= TARGET_SHARE && r.avg_response_min <= TARGET_RESPONSE_MIN);
   const current = rows.find((r) => r.boats === 10);
-  const now = current ? ` Today's 10 boats serve ${current.served_pct.toFixed(0)}%, averaging ` +
+  const now = current ? ` The default 10 boats serve ${current.served_pct.toFixed(0)}%, averaging ` +
     `${duration(current.avg_response_min)}.` : "";
   if (!enough) {
     const best = rows.at(-1);

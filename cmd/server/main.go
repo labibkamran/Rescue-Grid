@@ -12,6 +12,7 @@
 // step the corridor matrix is rebuilt in the background.
 //
 //	go run ./cmd/server [-addr 127.0.0.1:8080] [-data data] [-web web] [-bench bench/results.csv] [-tick 2s] [-seed 1]
+//		[-ambulances 20] [-boats 10]
 package main
 
 import (
@@ -40,6 +41,7 @@ type config struct {
 	benchFile, reportDir  string
 	tick                  time.Duration
 	seed                  uint64
+	ambulances, boats     int
 }
 
 func main() {
@@ -51,6 +53,8 @@ func main() {
 	flag.StringVar(&cfg.reportDir, "reports", "bench", "directory holding scenarios.csv and fleet.csv from cmd/scenario")
 	flag.DurationVar(&cfg.tick, "tick", 2*time.Second, "wall time per simulated hour of rain")
 	flag.Uint64Var(&cfg.seed, "seed", 1, "seed for synthetic calls, so runs are reproducible")
+	flag.IntVar(&cfg.ambulances, "ambulances", world.DefaultAmbulances, "ambulances in the fleet (0 keeps the default)")
+	flag.IntVar(&cfg.boats, "boats", world.DefaultBoats, "rescue boats in the fleet (0 keeps the default)")
 	flag.Parse()
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -61,7 +65,7 @@ func main() {
 }
 
 func run(ctx context.Context, cfg config) error {
-	w, err := world.Load(cfg.dataDir, world.Options{Seed: cfg.seed})
+	w, err := world.Load(cfg.dataDir, world.Options{Seed: cfg.seed, Ambulances: cfg.ambulances, Boats: cfg.boats})
 	if err != nil {
 		return err
 	}

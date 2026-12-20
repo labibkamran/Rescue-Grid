@@ -8,10 +8,12 @@
 // corridorNeighbours nearest (see package apsp for the measurements behind both values). Calls arrive at
 // dryCallsPerHour in a dry city and up to dryCallsPerHour + floodCallsPerHour at a 2022-sized flood, and the fleet is
 // the project document's 30 units, split into ambulances and boats; all of these are assumptions. Options.Ambulances
-// and Options.Boats resize the fleet for the fleet-size sweep; 0 keeps the default.
+// and Options.Boats resize the fleet (the server's -ambulances and -boats, and the fleet-size sweep); 0 keeps the
+// default.
 package world
 
 import (
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
@@ -39,9 +41,12 @@ const (
 
 	dryCallsPerHour   = 1
 	floodCallsPerHour = 30
-	ambulances        = 20
-	boats             = 10
+
+	DefaultAmbulances = 20
+	DefaultBoats      = 10
 )
+
+var ErrInvalidFleet = errors.New("invalid fleet size")
 
 type Options struct {
 	Seed       uint64
@@ -64,6 +69,9 @@ type World struct {
 }
 
 func Load(dataDir string, opts Options) (*World, error) {
+	if opts.Ambulances < 0 || opts.Boats < 0 {
+		return nil, fmt.Errorf("%w: %d ambulances and %d boats; neither may be negative", ErrInvalidFleet, opts.Ambulances, opts.Boats)
+	}
 	start := time.Now()
 	g, err := decodeGraph(filepath.Join(dataDir, "graph.bin"))
 	if err != nil {
@@ -92,7 +100,7 @@ func Load(dataDir string, opts Options) (*World, error) {
 	queue := triage.NewQueue(weights)
 	planner := reroute.NewPlanner(g, reroute.Options{Workers: runtime.NumCPU(), Refresh: routeRefresh})
 	fleet, err := sim.NewFleet(g, planner, snapped, sim.FleetConfig{
-		Seed: opts.Seed, Ambulances: orDefault(opts.Ambulances, ambulances), Boats: orDefault(opts.Boats, boats),
+		Seed: opts.Seed, Ambulances: orDefault(opts.Ambulances, DefaultAmbulances), Boats: orDefault(opts.Boats, DefaultBoats),
 		AmbulanceDepots: depot.Vertices(depots, depot.Ambulance), BoatDepots: depot.Vertices(depots, depot.Boat),
 	})
 	if err != nil {

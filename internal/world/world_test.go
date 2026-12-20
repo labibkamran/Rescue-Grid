@@ -3,6 +3,7 @@
 package world_test
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -81,6 +82,16 @@ func TestLoadSizesTheFleet(t *testing.T) {
 				t.Errorf("fleet %v, want %d ambulances and %d boats", kinds, tt.ambulances, tt.boats)
 			}
 		})
+	}
+}
+
+func TestLoadRejectsANegativeFleet(t *testing.T) {
+	dir := worldtest.WriteDir(t, worldtest.Bases)
+
+	_, err := world.Load(dir, world.Options{Boats: -1})
+
+	if !errors.Is(err, world.ErrInvalidFleet) {
+		t.Errorf("Load with -1 boats = %v, want ErrInvalidFleet", err)
 	}
 }
 
