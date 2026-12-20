@@ -1,21 +1,27 @@
-// Tests for the Server-Sent Events stream, read over a real connection from httptest.Server.
+// Tests for the Server-Sent Events stream, read over a real connection from httptest.Server. Streams give up after
+// streamTimeout, so a lost event fails its test instead of hanging it.
 
 package api_test
 
 import (
 	"bufio"
 	"context"
+	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/labibkamran/Rescue-Grid/internal/api"
 )
 
+const streamTimeout = 10 * time.Second
+
 func openStream(t *testing.T, srv *httptest.Server) *bufio.Reader {
 	t.Helper()
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithTimeout(context.Background(), streamTimeout)
 	t.Cleanup(cancel)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, srv.URL+"/api/events", nil)
 	if err != nil {
@@ -84,6 +90,44 @@ func TestPublishNeverBlocksOnASlowSubscriber(t *testing.T) {
 
 	if got := readEvent(t, stream); got != "event: tick\ndata: 1\n" {
 		t.Errorf("stream got %q after a burst, want a tick event", got)
+	}
+}
+
+func TestStreamKeepsEveryEventOfABusyStep(t *testing.T) {
+	s := api.New(testDeps(t))
+	srv := httptest.NewServer(s)
+	t.Cleanup(srv.Close)
+	stream := openStream(t, srv)
+
+	const busyStep = 900
+	for i := range busyStep {
+		if err := s.Publish("unit_move", i); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	for i := range busyStep {
+		if got, want := readEvent(t, stream), fmt.Sprintf("event: unit_move\ndata: %d\n", i); got != want {
+			t.Fatalf("event %d = %q, want %q", i, got, want)
+		}
+	}
+}
+
+func TestStreamThatFallsBehindIsClosedSoTheBrowserReconnects(t *testing.T) {
+	s := api.New(testDeps(t))
+	srv := httptest.NewServer(s)
+	t.Cleanup(srv.Close)
+	stream := openStream(t, srv)
+	body := strings.Repeat("x", 4096)
+
+	for range 10_000 {
+		if err := s.Publish("route", body); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if _, err := io.Copy(io.Discard, stream); err != nil {
+		t.Errorf("stream that lost events stayed open: %v", err)
 	}
 }
 

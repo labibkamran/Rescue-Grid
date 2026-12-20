@@ -1,8 +1,11 @@
 // Live updates as Server-Sent Events on GET /api/events (project document, API: "live updates use Server-Sent
-// Events"). Publish encodes a body once and hands it to every open stream without blocking: each stream has a small
-// buffer, and an event that does not fit is dropped for that stream, so one slow browser never stalls the scenario
-// loop. Events carry whole state (a flood version, a route), so a dropped one is repaired by the next. A comment
-// line every heartbeatInterval keeps idle connections open through proxies and detects closed tabs.
+// Events"). Publish encodes a body once and hands it to every open stream without blocking, so one slow browser never
+// stalls the scenario loop. A scenario step publishes its events in one burst, so streamBuffer holds the largest
+// step: up to 500 calls and 200 tracked routes, plus the fleet's moves and assignments. Losing an event would leave
+// the page wrong (a unit that went idle sends nothing more), so a stream whose buffer still fills is closed after
+// what it already holds: the browser's EventSource reconnects on its own and the page reloads its state when the
+// stream opens. A comment line every heartbeatInterval keeps idle connections open through proxies and detects
+// closed tabs.
 
 package api
 
@@ -16,7 +19,7 @@ import (
 )
 
 const (
-	streamBuffer      = 16
+	streamBuffer      = 1024
 	heartbeatInterval = 15 * time.Second
 )
 
@@ -53,6 +56,8 @@ func (h *hub) publish(ev event) {
 		select {
 		case ch <- ev:
 		default:
+			delete(h.streams, ch)
+			close(ch)
 		}
 	}
 }
@@ -84,7 +89,10 @@ func (s *Server) handleEvents(w http.ResponseWriter, r *http.Request) {
 			return
 		case <-heartbeat.C:
 			msg = ": heartbeat\n\n"
-		case ev := <-stream:
+		case ev, open := <-stream:
+			if !open {
+				return
+			}
 			msg = fmt.Sprintf("event: %s\ndata: %s\n\n", ev.name, ev.data)
 		}
 		if !send(rc, w, msg) {

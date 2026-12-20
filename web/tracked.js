@@ -76,7 +76,9 @@ export function setupTracking(map, panel, events) {
     show(route);
     if (route.reachable) flash(map, route.path, shown.get(route.id).item);
   });
-  getJSON("/api/routes").then((routes) => routes.forEach(show)).catch((err) => say(err.message));
+  events.addEventListener("open", () => {
+    getJSON("/api/routes").then((routes) => routes.forEach(show)).catch((err) => say(err.message));
+  });
 
   return {
     async track(query) {

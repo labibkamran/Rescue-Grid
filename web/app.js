@@ -1,6 +1,7 @@
 // Operations view: loads graph statistics, the engine's arterial road edges, facilities and depots from the API and
 // draws them on a Leaflet map, then wires up the clock, flood, calls, fleet and route panels. One EventSource carries the
-// server's live updates to every panel; the browser reconnects it on its own after a dropped connection.
+// server's live updates to every panel; the browser reconnects it on its own after a dropped connection, and panels
+// that follow events load their full state each time it opens.
 import { getJSON } from "./api.js";
 import { setupKPIs } from "./kpi.js";
 import { setupCalls } from "./calls.js";

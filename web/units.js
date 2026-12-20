@@ -1,6 +1,7 @@
 // Fleet panel and unit markers: each ambulance (A) and boat (B) is a small badge on the map, filled while busy, with
 // its current leg drawn as a dashed line. "unit_move" events replace a unit's state, so units follow their trips
-// without polling. The dispatch form runs one round now with the chosen method (which later scenario steps then use).
+// without polling; every unit is loaded again whenever the stream opens, which covers events missed while it was
+// down. The dispatch form runs one round now with the chosen method (which later scenario steps then use).
 // Every round, manual or from a scenario step, arrives as a "round" event and fills the round fields; LP rounds also
 // add to a session total of the LP's value beside what greedy would have scored on the same rounds, drawn as two
 // bars, so the LP's advantage builds up live. An "assignment" event is how the calls panel learns a call was served.
@@ -80,7 +81,9 @@ export function setupUnits(map, panel, events) {
   events.addEventListener("unit_move", (e) => show(JSON.parse(e.data)));
   events.addEventListener("round", (e) => showRound(JSON.parse(e.data)));
   form.addEventListener("submit", dispatchNow);
-  getJSON("/api/units").then((all) => all.forEach(show)).catch((err) => say(err.message));
+  events.addEventListener("open", () => {
+    getJSON("/api/units").then((all) => all.forEach(show)).catch((err) => say(err.message));
+  });
 }
 
 function describe(unit) {

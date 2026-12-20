@@ -57,8 +57,8 @@ export function setupCalls(map, panel, events) {
     markers.delete(callId);
   });
   events.addEventListener("flood", refreshOrSay);
+  events.addEventListener("open", refreshOrSay);
   select.addEventListener("change", refreshOrSay);
-  refreshOrSay();
 }
 
 function describe(call) {

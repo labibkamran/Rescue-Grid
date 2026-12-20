@@ -1,7 +1,8 @@
 // Hospitals and relief camps with capacity bars (project document, Visualization: facility load). Each facility is a
 // dot whose tooltip shows a bar of the people it holds against its capacity; a facility at FULL_SHARE or more gets a
 // red ring. The panel lists the SHOWN fullest. The server sends an "occupancy" event (facility id -> people) after
-// every round that sent units, so bars fill as rescues are planned. Names come from OpenStreetMap, so they are
+// every round that sent units, so bars fill as rescues are planned; they are read again whenever the stream opens, in
+// case one was missed. Names come from OpenStreetMap, so they are
 // inserted with textContent and never parsed as HTML.
 import { getJSON } from "./api.js";
 
@@ -35,12 +36,18 @@ export function setupFacilities(map, panel, events) {
     if (fullest.length === 0) list.replaceChildren(hint("No one has been sent to a facility yet."));
   }
 
-  events.addEventListener("occupancy", (e) => {
-    for (const [id, occupied] of Object.entries(JSON.parse(e.data))) {
+  function refill(occupancy) {
+    for (const [id, occupied] of occupancy) {
       const marker = shown.get(Number(id));
       if (marker) fill(marker, { ...marker.facility, occupied });
     }
     showFullest();
+  }
+
+  events.addEventListener("occupancy", (e) => refill(Object.entries(JSON.parse(e.data))));
+  events.addEventListener("open", () => {
+    getJSON("/api/facilities").then((facilities) => refill(facilities.map((f) => [f.id, f.occupied])))
+      .catch((err) => list.replaceChildren(hint(err.message)));
   });
 
   return getJSON("/api/facilities").then((facilities) => {
