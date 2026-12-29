@@ -11,6 +11,9 @@
 // dispatch round and recomputes tracked routes the flood affected, and the changes stream to the browser. After each
 // step the corridor matrix is rebuilt in the background.
 //
+// Files from web/ are sent with Cache-Control: no-cache, so the browser checks Last-Modified on every load and never
+// pairs a new index.html with scripts it cached before an update (the cost is a 304 per file).
+//
 //	go run ./cmd/server [-addr 127.0.0.1:8080] [-data data] [-web web] [-bench bench/results.csv] [-tick 2s] [-seed 1]
 //		[-ambulances 20] [-boats 10]
 package main
@@ -77,7 +80,7 @@ func run(ctx context.Context, cfg config) error {
 	server := api.New(deps)
 	mux := http.NewServeMux()
 	mux.Handle("/api/", server)
-	mux.Handle("/", http.FileServer(http.Dir(cfg.webDir)))
+	mux.Handle("/", webFiles(cfg.webDir))
 	srv := &http.Server{
 		Handler:           mux,
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, IdleTimeout: 60 * time.Second,
@@ -124,4 +127,12 @@ func run(ctx context.Context, cfg config) error {
 		return err
 	}
 	return nil
+}
+
+func webFiles(dir string) http.Handler {
+	files := http.FileServer(http.Dir(dir))
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-cache")
+		files.ServeHTTP(w, r)
+	})
 }
