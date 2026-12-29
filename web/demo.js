@@ -1,9 +1,10 @@
 // Scripted runs: the Run button plays the chosen scenario's script (demoscript.js) step by step in a card over the map.
 // Every step does something real rather than describing it: it switches the rain source, runs simulated hours, turns
 // layers on, rings the most urgent call or a busy unit, routes through the route panel's own controls and drags the
-// timeline, so what the viewer sees is the live engine. The card says what the engine is doing, what to look at on
-// the map, and the figures the step read; the panel or map part it talks about is outlined, and the map is fitted to
-// what the step points at, clear of the card. The flood panel's own fields are set to the scenario's rain source.
+// timeline, so what the viewer sees is the live engine. The card says in plain words what is happening, how it works
+// (the algorithm behind it), what to look at on the map, and the figures the step read; the panel or map part it
+// talks about is outlined, and the map is fitted to what the step points at, clear of the card. The flood panel's own
+// fields are set to the scenario's rain source.
 //
 // The runner owns the scenario clock while a run is on: it pauses the clock, and for a step with hours it starts the
 // clock and stops it again as soon as that many "flood" events (one per simulated hour) have arrived, so the narration
@@ -24,7 +25,7 @@ const MAX_TICK_SEC = 4;
 const ROUTE_TIMEOUT_MS = 15000;
 const SORT_WAIT_MS = 2500;
 const ALGO_NAME = { dijkstra: "Dijkstra", astar: "A*", alt: "ALT" };
-const CUT_OFF = "no hospital reachable: water has cut this spot off for this vehicle";
+const CUT_OFF = "no route: water has cut this place off for this vehicle";
 const CLEAR_OF_CARD = { paddingTopLeft: [60, 90], paddingBottomRight: [450, 160] };
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
@@ -239,7 +240,7 @@ function routeSummary(panel, status, withFacility) {
   const field = (key) => panel.querySelector(`[data-route="${key}"]`).textContent;
   if (field("time") === "—") return /reachable/.test(status.textContent) ? CUT_OFF : status.textContent || "no route";
   const where = withFacility ? `${field("facility")}, ` : "";
-  return `${where}${field("time")}, ${field("length")}, ${field("expanded")} vertices expanded, ${field("runtime")}`;
+  return `${where}${field("time")}, ${field("length")}, ${field("expanded")} junctions checked, ${field("runtime")}`;
 }
 
 function summarize(entries, panel) {
@@ -252,7 +253,7 @@ function summarize(entries, panel) {
     `Peak: ${peak.closedRoads.toLocaleString()} closed and ${peak.slowRoads.toLocaleString()} slow roads, at ${when}`,
     `Most calls waiting at once: ${Math.max(...entries.map((e) => e.waiting)).toLocaleString()}`,
     `Units sent: ${sent.toLocaleString()}; calls still waiting at the end: ${entries.at(-1).waiting.toLocaleString()}`,
-    `LP over greedy: ${panel.querySelector('[data-dispatch="session"]').textContent}`,
+    `LP plan better than greedy by: ${panel.querySelector('[data-dispatch="session"]').textContent}`,
   ];
 }
 
@@ -278,6 +279,7 @@ function buildCard(map) {
     <div class="tour-bar" aria-hidden="true"><span></span></div>
     <h2 class="tour-title"></h2>
     <p class="tour-text"></p>
+    <p class="tour-algo"><strong>How it works:</strong> <span></span></p>
     <h3 class="tour-look-head">On the map</h3>
     <ul class="tour-look"></ul>
     <ul class="tour-facts"></ul>
@@ -308,12 +310,14 @@ function buildCard(map) {
       for (const cls of [".tour-text", ".tour-note", ".tour-hours"]) part(cls).textContent = "";
       list(part(".tour-look"), []);
       list(part(".tour-facts"), []);
-      part(".tour-look-head").hidden = true;
+      part(".tour-look-head").hidden = part(".tour-algo").hidden = true;
     },
     show(step, i, total, paused) {
       part(".tour-progress").textContent = `${label} · step ${i + 1} of ${total}`;
       part(".tour-title").textContent = step.title;
       part(".tour-text").textContent = step.text;
+      part(".tour-algo span").textContent = step.algo ?? "";
+      part(".tour-algo").hidden = !step.algo;
       part(".tour-note").textContent = "";
       list(part(".tour-look"), step.look ?? []);
       part(".tour-look-head").hidden = !step.look?.length;
