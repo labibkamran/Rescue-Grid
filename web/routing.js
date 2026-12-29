@@ -1,13 +1,14 @@
 // Route panel: the first map click sets the start, the second the destination, and the route is fetched with the
 // chosen algorithm and vehicle on the current flood state. "Nearest hospital" and "Nearest camp" route from the start
 // to the closest facility by travel time. Results show the numbers the benchmarks care about: travel time, vertices
-// expanded and runtime. "Track route" hands the last route's endpoints to the tracker, which keeps it live.
+// expanded and runtime. "Track route" hands the last route's endpoints to the tracker, which keeps it live. The
+// returned bounds() covers the markers and route drawn, so a scripted run can fit the map to them.
 import { getJSON, latLonParam } from "./api.js";
 
 const ROUTE_STYLE = { color: "#2b8a3e", weight: 5, opacity: 0.85 };
 
 export function setupRouting(map, panel, tracker) {
-  const state = { start: null, end: null, query: null, layers: L.layerGroup().addTo(map) };
+  const state = { start: null, end: null, query: null, layers: L.featureGroup().addTo(map) };
   const vehicle = () => panel.querySelector("select[name=vehicle]").value;
   const show = (text) => { panel.querySelector("#route-status").textContent = text; };
 
@@ -40,6 +41,7 @@ export function setupRouting(map, panel, tracker) {
     clear(state, panel);
     show("Click the map to set a start point.");
   });
+  return { bounds: () => state.layers.getBounds() };
 }
 
 async function drawRoute(state, panel, url, show) {
